@@ -1,3 +1,6 @@
+
 spring:
   application:
     name: practice-java
+server:
+  port: 1998

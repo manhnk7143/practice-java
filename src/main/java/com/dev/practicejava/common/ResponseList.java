@@ -4,7 +4,6 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.springframework.data.domain.Page;
 
 import java.util.List;
 
@@ -19,11 +18,11 @@ public class ResponseList<T> {
     private int totalPage;
     private long totalElement;
 
-    public ResponseList(Page<T> page) {
-        this.data = page.getContent();
-        this.page = page.getNumber() + 1;
-        this.size = page.getSize();
-        this.totalPage = page.getTotalPages();
-        this.totalElement = page.getTotalElements();
-    }
+//    public ResponseList(Page<T> page) {
+//        this.data = page.getContent();
+//        this.page = page.getNumber() + 1;
+//        this.size = page.getSize();
+//        this.totalPage = page.getTotalPages();
+//        this.totalElement = page.getTotalElements();
+//    }
 }

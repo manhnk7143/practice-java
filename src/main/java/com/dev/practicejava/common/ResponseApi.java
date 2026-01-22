@@ -3,7 +3,6 @@ package com.dev.practicejava.common;
 import com.dev.practicejava.common.enums.MessageEnum;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.domain.Page;
 
 @Data
 @NoArgsConstructor
@@ -36,8 +35,8 @@ public class ResponseApi<T> {
         this.code = msg.getCode();
     }
 
-    public static <T> ResponseApi<ResponseList<T>> successWithPaging(Page<T> page) {
-        return new ResponseApi<>(new ResponseList<>(page));
-    }
+//    public static <T> ResponseApi<ResponseList<T>> successWithPaging(Page<T> page) {
+//        return new ResponseApi<>(new ResponseList<>(page));
+//    }
 
 }
