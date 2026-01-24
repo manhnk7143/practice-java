@@ -1,5 +1,6 @@
-
 spring:
+  profiles:
+    active: node1
   application:
     name: practice-java
 server:

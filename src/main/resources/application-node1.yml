@@ -1,0 +1,5 @@
+spring:
+  application:
+    name: practice-java-node1
+server:
+  port: 1001

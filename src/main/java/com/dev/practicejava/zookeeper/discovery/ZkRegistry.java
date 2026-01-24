@@ -2,6 +2,7 @@ package com.dev.practicejava.zookeeper.discovery;
 
 import jakarta.annotation.PostConstruct;
 import org.apache.curator.framework.CuratorFramework;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -13,12 +14,16 @@ public class ZkRegistry {
         this.client = client;
     }
 
+    @Value("${server.port}")
+    private int port;
+
     @PostConstruct
     public void register() throws Exception {
-        String serviceInfo = "192.168.1.10:8081"; // Thông tin IP:Port
+        String ip = "192.168.1.10"; // Nên dùng InetAddress.getLocalHost().getHostAddress()
+        String serviceInfo = ip + ":" + port;
 
-        // Tạo node EPHEMERAL. Nếu app tắt, node này sẽ biến mất khỏi ZK.
-        String servicePath = "/services/order-service/instance-1";
+        // Tạo path duy nhất bằng cách đính kèm Port
+        String servicePath = "/services/instance-" + port;
         client.create()
                 .creatingParentsIfNeeded()
                 .withMode(org.apache.zookeeper.CreateMode.EPHEMERAL)
