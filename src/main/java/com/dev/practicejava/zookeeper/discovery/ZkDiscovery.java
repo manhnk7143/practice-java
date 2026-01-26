@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 @Component
 public class ZkDiscovery {
     private final CuratorFramework client;
-    private List<String> activeInstances = new ArrayList<>();
+    private final List<String> activeInstances = new ArrayList<>();
 
     public ZkDiscovery(CuratorFramework client) {
         this.client = client;
@@ -22,28 +22,63 @@ public class ZkDiscovery {
 
     @PostConstruct
     public void watchServices() {
-        String parentPath = "/services/order-service";
+        String parentPath = "/services";
         CuratorCache cache = CuratorCache.build(client, parentPath);
 
-        cache.listenable().addListener(CuratorCacheListener.builder()
-                .forInitialized(() -> updateInstances(cache))
-                .forChanges((oldNode, newNode) -> updateInstances(cache))
-                .build());
+        CuratorCacheListener listener = CuratorCacheListener.builder()
+                // Khi vừa khởi tạo: Quét toàn bộ để lấy danh sách ban đầu
+                .forInitialized(() -> {
+                    System.out.println("[DISCOVERY] >>> Khởi tạo danh sách ban đầu...");
+                    fullSync(cache);
+                })
+                // Khi có node mới: Chỉ add thêm đúng node đó vào List
+                .forCreates(node -> {
+                    if (!node.getPath().equals(parentPath)) {
+                        String data = new String(node.getData());
+                        addInstance(data);
+                        System.out.println("[DISCOVERY] >>> ONLINE: " + data);
+                    }
+                })
+                // Khi node bị xóa: Chỉ xóa đúng node đó khỏi List
+                .forDeletes(node -> {
+                    String data = new String(node.getData());
+                    removeInstance(data);
+                    System.err.println("[DISCOVERY] <<< OFFLINE: " + data);
+                })
+                // Khi dữ liệu bên trong node thay đổi (ít xảy ra với Discovery nhưng vẫn nên bắt)
+                .forChanges((oldNode, newNode) -> {
+                    String oldData = new String(oldNode.getData());
+                    String newData = new String(newNode.getData());
+                    replaceInstance(oldData, newData);
+                    System.out.println("[DISCOVERY] 🔄 UPDATED: " + oldData + " -> " + newData);
+                })
+                .build();
 
+        cache.listenable().addListener(listener);
         cache.start();
     }
 
-    private void updateInstances(CuratorCache cache) {
-        this.activeInstances = cache.stream()
-                .filter(data -> data.getPath().split("/").length > 3)
+    private void fullSync(CuratorCache cache) {
+        List<String> current = cache.stream()
+                .filter(data -> data.getData().length > 0 && !data.getPath().equals("/services"))
                 .map(data -> new String(data.getData()))
-                .collect(Collectors.toList());
-
-        System.out.println(">>> Danh sách instance online: " + activeInstances);
+                .toList();
+        activeInstances.clear();
+        activeInstances.addAll(current);
     }
 
-    public String getServiceUrl() {
-        if (activeInstances.isEmpty()) return null;
-        return activeInstances.get(new Random().nextInt(activeInstances.size()));
+    private void addInstance(String data) {
+        if (!activeInstances.contains(data)) {
+            activeInstances.add(data);
+        }
+    }
+
+    private void removeInstance(String data) {
+        activeInstances.remove(data);
+    }
+
+    private void replaceInstance(String oldData, String newData) {
+        activeInstances.remove(oldData);
+        activeInstances.add(newData);
     }
 }
