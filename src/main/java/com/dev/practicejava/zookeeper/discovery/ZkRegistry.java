@@ -5,6 +5,8 @@ import org.apache.curator.framework.CuratorFramework;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.net.InetAddress;
+
 @Component
 public class ZkRegistry {
 
@@ -19,10 +21,9 @@ public class ZkRegistry {
 
     @PostConstruct
     public void register() throws Exception {
-        String ip = "192.168.1.10"; // Nên dùng InetAddress.getLocalHost().getHostAddress()
+        String ip = InetAddress.getLocalHost().getHostAddress();
         String serviceInfo = ip + ":" + port;
 
-        // Tạo path duy nhất bằng cách đính kèm Port
         String servicePath = "/services/instance-" + port;
         client.create()
                 .creatingParentsIfNeeded()

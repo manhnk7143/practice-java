@@ -6,15 +6,14 @@ import org.apache.curator.framework.recipes.cache.CuratorCache;
 import org.apache.curator.framework.recipes.cache.CuratorCacheListener;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Random;
-import java.util.stream.Collectors;
+import java.util.Set;
 
 @Component
 public class ZkDiscovery {
     private final CuratorFramework client;
-    private final List<String> activeInstances = new ArrayList<>();
+    private final Set<String> activeInstances = new HashSet<>();
 
     public ZkDiscovery(CuratorFramework client) {
         this.client = client;
@@ -68,9 +67,7 @@ public class ZkDiscovery {
     }
 
     private void addInstance(String data) {
-        if (!activeInstances.contains(data)) {
-            activeInstances.add(data);
-        }
+        activeInstances.add(data);
     }
 
     private void removeInstance(String data) {
