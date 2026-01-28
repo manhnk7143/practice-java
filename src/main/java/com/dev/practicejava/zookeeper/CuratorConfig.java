@@ -14,7 +14,7 @@ public class CuratorConfig {
 
         return CuratorFrameworkFactory.builder()
                 .connectString("127.0.0.1:2181")
-                .sessionTimeoutMs(1000)
+                .sessionTimeoutMs(10000)
                 .connectionTimeoutMs(5000)
                 .retryPolicy(new ExponentialBackoffRetry(1000, 3))
                 .namespace("practice-java")
