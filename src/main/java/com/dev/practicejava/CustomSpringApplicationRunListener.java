@@ -1,41 +1,43 @@
 package com.dev.practicejava;
 
+import org.jspecify.annotations.NonNull;
 import org.springframework.boot.SpringApplicationRunListener;
 import org.springframework.boot.bootstrap.ConfigurableBootstrapContext;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.core.env.ConfigurableEnvironment;
 
 import java.time.Duration;
 
 public class CustomSpringApplicationRunListener implements SpringApplicationRunListener {
 
     @Override
-    public void starting(ConfigurableBootstrapContext bootstrapContext) {
+    public void starting(@NonNull ConfigurableBootstrapContext bootstrapContext) {
         System.out.println("SpringApplicationRunListener - starting");
         SpringApplicationRunListener.super.starting(bootstrapContext);
     }
 
     @Override
-    public void environmentPrepared(ConfigurableBootstrapContext bootstrapContext, org.springframework.core.env.ConfigurableEnvironment environment) {
+    public void environmentPrepared(@NonNull ConfigurableBootstrapContext bootstrapContext, @NonNull ConfigurableEnvironment environment) {
         System.out.println("SpringApplicationRunListener - Môi trường đã được chuẩn bị");
     }
 
     @Override
-    public void contextPrepared(org.springframework.context.ConfigurableApplicationContext context) {
+    public void contextPrepared(@NonNull ConfigurableApplicationContext context) {
         System.out.println("SpringApplicationRunListener - ApplicationContext đã được chuẩn bị");
     }
 
     @Override
-    public void contextLoaded(org.springframework.context.ConfigurableApplicationContext context) {
+    public void contextLoaded(@NonNull ConfigurableApplicationContext context) {
         System.out.println("SpringApplicationRunListener - ApplicationContext đã được load");
     }
 
     @Override
-    public void started(ConfigurableApplicationContext context, Duration timeTaken) {
+    public void started(@NonNull ConfigurableApplicationContext context, Duration timeTaken) {
         System.out.println("SpringApplicationRunListener - Ứng dụng đã khởi động xong");
     }
 
     @Override
-    public void ready(ConfigurableApplicationContext context, Duration timeTaken) {
+    public void ready(@NonNull ConfigurableApplicationContext context, Duration timeTaken) {
         System.out.println("SpringApplicationRunListener - Ứng dụng đang chạy");
     }
 
