@@ -5,3 +5,24 @@ spring:
     name: practice-java
 server:
   port: 1998
+
+# Actuator endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: 'prometheus,health,circuitbreakers' # Mở các endpoint cần thiết
+  endpoint:
+    health:
+      show-details: always # Hiển thị chi tiết trạng thái Circuit Breaker (CLOSED/OPEN)
+  health:
+    circuitbreakers:
+      enabled: true
+    ratelimiters:
+      enabled: true
+    retries:
+      enabled: true
+    bulkheads:
+      enabled: true
+    zookeeper:
+      enabled: true

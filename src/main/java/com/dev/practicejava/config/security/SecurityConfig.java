@@ -21,6 +21,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
     public static String[] WHITE_LIST_API = {
+            "/actuator/**",
             "/v1/api/health-check",
             "/v1/api/login",
             "/test/**"
@@ -52,7 +53,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AuthenticationEntryPoint authenticationEntryPoint() {
+    public AuthenticationEntryPoint authenticationEntryPoint() { // Xử lý khi chưa xác thực
         return new ApiAuthenticationEntryPoint();
     }
 
