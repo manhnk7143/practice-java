@@ -33,8 +33,8 @@ public class TestController {
     }
 
     @GetMapping("/payment-client")
-    public ResponseEntity<?> paymentClient() {
-        return ResponseEntity.ok(paymentClient.processPayment("dev"));
+    public ResponseEntity<?> paymentClient(@RequestParam("type") String type) {
+        return ResponseEntity.ok(paymentClient.processPayment(type));
     }
 
     /**
