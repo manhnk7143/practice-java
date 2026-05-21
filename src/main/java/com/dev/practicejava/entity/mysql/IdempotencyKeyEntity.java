@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.Data;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalUnit;
 import java.util.UUID;
 
 @Data
@@ -12,9 +14,12 @@ import java.util.UUID;
 public class IdempotencyKeyEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    // @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
+
+    @Column(name = "request_hash", length = 64, nullable = false)
+    private String requestHash;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", length = 20, nullable = false)
@@ -35,8 +40,18 @@ public class IdempotencyKeyEntity {
 
     public enum IdempotencyStatus {
         IN_PROGRESS,
-        COMPLETED,
-        FAIL
+        COMPLETED
+    }
+
+    public static IdempotencyKeyEntity insertNewKey(String key, String requestHash) {
+        var newKey = new IdempotencyKeyEntity();
+        newKey.setId(UUID.fromString(key));
+        newKey.setRequestHash(requestHash);
+        newKey.setStatus(IdempotencyStatus.IN_PROGRESS);
+        newKey.setCreatedAt(Instant.now());
+        newKey.setExpiresAt(Instant.now().plus(1, ChronoUnit.DAYS));
+
+        return newKey;
     }
 
 }

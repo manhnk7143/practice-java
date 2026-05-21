@@ -29,8 +29,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String requestPath = request.getRequestURI();
+        log.info("requestPath={}", requestPath);
         // nếu requestPath khớp pattern với ít nhất 1 path trong WHITE_LIST_API thì không chạy vào doFilterInternal
         // trả về true để bỏ qua filter, ngược lại trả về false để chạy filter
-        return Arrays.stream(SecurityConfig.WHITE_LIST_API).anyMatch(e -> pathMatcher.match(e, requestPath));
+        // return Arrays.stream(SecurityConfig.WHITE_LIST_API).anyMatch(e -> pathMatcher.match(e, requestPath));
+
+        boolean result = Arrays.stream(SecurityConfig.WHITE_LIST_API)
+                .anyMatch(e -> pathMatcher.match(e, requestPath));
+
+        log.info("shouldNotFilter={}", result);
+
+        return result;
     }
 }
