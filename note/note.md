@@ -2,7 +2,7 @@
 * docker run -d  --name zookeeper  -p 2181:2181  -e ZOO_CLIENT_PORT=2181  -e ZOO_TICK_TIME=2000 zookeeper:3.9.4
 * docker run -d --name zoonavigator -p 9000:9000 -e HTTP_PORT=9000 --restart unless-stopped elkozmon/zoonavigator
 
-* docker run --name mysql -p 3306:3306 -v mysql_volume:/var/lib/mysql/ -d -e "MYSQL_ROOT_PASSWORD=admin" mysql
+* docker run --name mysql -p 3306:3306 -v mysql_volume:/var/lib/mysql/ -d -e "MYSQL_ROOT_PASSWORD=admin" mysql:8.4.9
 
 * docker run --name mariadb -p 3307:3306 -v mariadb_volume:/var/lib/mysql/ -d -e "MARIADB_ROOT_PASSWORD=admin" mariadb
 

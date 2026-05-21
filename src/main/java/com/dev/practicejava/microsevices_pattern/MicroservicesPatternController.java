@@ -15,7 +15,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/ms-pattern")
 @RequiredArgsConstructor
-public class MsPatternController {
+public class MicroservicesPatternController {
 
     private final IdempotentService idempotentService;
 
