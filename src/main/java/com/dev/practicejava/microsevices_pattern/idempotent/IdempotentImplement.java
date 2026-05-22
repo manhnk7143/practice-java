@@ -1,6 +1,7 @@
 package com.dev.practicejava.microsevices_pattern.idempotent;
 
 import com.dev.practicejava.entity.mysql.IdempotencyKeyEntity;
+import com.dev.practicejava.microsevices_pattern.idempotent.model.IdempotentRequest;
 import com.dev.practicejava.repository.mysql.IdempotencyKeyRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
@@ -32,6 +33,7 @@ public class IdempotentImplement {
         String requestHash = computeHash(request);
         var key = idempotencyKeyRepository.findByIdAndExpiresAtAfter(UUID.fromString(idempotentKey), Instant.now()).orElse(null);
         if (key != null) {
+            log.info("key = {}", key.getId());
             // check request hash
             if (!Objects.equals(requestHash, key.getRequestHash())) {
                 // bug client
@@ -51,12 +53,7 @@ public class IdempotentImplement {
             key = IdempotencyKeyEntity.insertNewKey(idempotentKey, requestHash);
         }
 
-        // mock business logic
-        try {
-            TimeUnit.SECONDS.sleep(5);
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
-        }
+        mockHandleBusiness();
 
         key.setStatus(IdempotencyKeyEntity.IdempotencyStatus.COMPLETED);
         key.setResponseStatus(HttpStatus.OK.value());
@@ -64,6 +61,15 @@ public class IdempotentImplement {
         idempotencyKeyRepository.save(key);
 
         return "COMPLETED-function";
+    }
+
+    private void mockHandleBusiness() {
+        try {
+            log.info("mockHandleBusiness.......");
+            TimeUnit.SECONDS.sleep(5);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     private String computeHash(Object request) {

@@ -1,4 +1,4 @@
-package com.dev.practicejava.microsevices_pattern.idempotent;
+package com.dev.practicejava.microsevices_pattern.idempotent.model;
 
 public record IdempotentResponse(
         String idempotencyKey,

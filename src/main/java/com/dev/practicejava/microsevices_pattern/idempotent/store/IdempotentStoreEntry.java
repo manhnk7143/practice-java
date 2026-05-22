@@ -1,6 +1,6 @@
 package com.dev.practicejava.microsevices_pattern.idempotent.store;
 
-import com.dev.practicejava.microsevices_pattern.idempotent.IdempotentResponse;
+import com.dev.practicejava.microsevices_pattern.idempotent.model.IdempotentResponse;
 
 /**
  * DTO lưu trữ trong store, tách biệt với domain model.

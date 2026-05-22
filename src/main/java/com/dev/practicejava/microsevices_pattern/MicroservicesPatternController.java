@@ -1,7 +1,7 @@
 package com.dev.practicejava.microsevices_pattern;
 
 import com.dev.practicejava.microsevices_pattern.idempotent.IdempotentImplement;
-import com.dev.practicejava.microsevices_pattern.idempotent.IdempotentRequest;
+import com.dev.practicejava.microsevices_pattern.idempotent.model.IdempotentRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
