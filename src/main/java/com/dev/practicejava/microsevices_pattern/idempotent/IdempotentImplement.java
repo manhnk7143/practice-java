@@ -2,11 +2,9 @@ package com.dev.practicejava.microsevices_pattern.idempotent;
 
 import com.dev.practicejava.entity.mysql.IdempotencyKeyEntity;
 import com.dev.practicejava.repository.mysql.IdempotencyKeyRepository;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityManagerFactory;
-import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,56 +22,48 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 public class IdempotentImplement {
 
-    @PersistenceContext
-    private EntityManager entityManager;
+//    @PersistenceContext
+//    private EntityManager entityManager;
 
     private final IdempotencyKeyRepository idempotencyKeyRepository;
 
     @Transactional
     public String processRequest(String idempotentKey, IdempotentRequest request) {
         String requestHash = computeHash(request);
-        try {
-            var key = IdempotencyKeyEntity.insertNewKey(idempotentKey, requestHash);
-            entityManager.persist(key);
-            entityManager.flush();
-        } catch (Exception e) {
-            log.info("IdempotencyKeyEntity insert failed", e);
+        var key = idempotencyKeyRepository.findByIdAndExpiresAtAfter(UUID.fromString(idempotentKey), Instant.now()).orElse(null);
+        if (key != null) {
+            // check request hash
+            if (!Objects.equals(requestHash, key.getRequestHash())) {
+                // bug client
+                return "request invalid";
+            } else if (IdempotencyKeyEntity.IdempotencyStatus.COMPLETED.equals(key.getStatus())) { // case 2
+                return key.getResponseBody();
+            }
+
+            // check status
+            if (IdempotencyKeyEntity.IdempotencyStatus.IN_PROGRESS.equals(key.getStatus())) { // case 3
+                // return status
+                return "request processing";
+            }
         }
 
+        if (key == null) {
+            key = IdempotencyKeyEntity.insertNewKey(idempotentKey, requestHash);
+        }
 
-//        var key = idempotencyKeyRepository.findByIdAndExpiresAtAfter(UUID.fromString(idempotentKey), Instant.now())
-//                .orElse(null);
-//        String requestHash = computeHash(request);
-//        if (key == null) { // happy case
-//            key = IdempotencyKeyEntity.insertNewKey(requestHash);
-//            idempotencyKeyRepository.save(key);
-//        } else {
-//            if (IdempotencyKeyEntity.IdempotencyStatus.IN_PROGRESS.equals(key.getStatus())) {
-//                // đang xử lí
-//                return null;
-//            }
-//
-//            if (!Objects.equals(requestHash, key.getRequestHash())) {
-//                // trùng key && khác requestBody
-//                return null;
-//            }
-//        }
-//
-//        // mock business
-//        try {
-//            log.info("Call payment service");
-//            TimeUnit.MILLISECONDS.sleep(100);
-//        } catch (InterruptedException e) {
-//            Thread.currentThread().interrupt();
-//        }
-//
-//        key.setStatus(IdempotencyKeyEntity.IdempotencyStatus.COMPLETED);
-//        key.setResponseStatus(201);
-//        key.setResponseBody("Success");
-//        idempotencyKeyRepository.save(key);
-//
-//        // return success
-        return "success";
+        // mock business logic
+        try {
+            TimeUnit.SECONDS.sleep(5);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+
+        key.setStatus(IdempotencyKeyEntity.IdempotencyStatus.COMPLETED);
+        key.setResponseStatus(HttpStatus.OK.value());
+        key.setResponseBody("COMPLETED");
+        idempotencyKeyRepository.save(key);
+
+        return "COMPLETED-function";
     }
 
     private String computeHash(Object request) {
