@@ -35,6 +35,7 @@ public class IdempotentImplement {
         try {
             var key = IdempotencyKeyEntity.insertNewKey(idempotentKey, requestHash);
             entityManager.persist(key);
+            entityManager.flush();
         } catch (Exception e) {
             log.info("IdempotencyKeyEntity insert failed", e);
         }
