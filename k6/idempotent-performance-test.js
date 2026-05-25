@@ -1,7 +1,8 @@
+// run: docker run --rm -i -e BASE_URL=http://host.docker.internal:1001 grafana/k6 run - < k6/idempotent-performance-test.js 2>&1
 import http from "k6/http";
 import { check, group, sleep } from "k6";
 import { Counter, Rate, Trend } from "k6/metrics";
-import { randomUUID } from "https://jslib.k6.io/k6-utils/1.4.0/index.js";
+import { uuidv4 } from "https://jslib.k6.io/k6-utils/1.4.0/index.js";
 
 // ─── Custom metrics ───────────────────────────────────────────────────────────
 const successRate = new Rate("success_rate");
@@ -85,7 +86,7 @@ function buildParams(idempotentKey, extraTags = {}) {
 
 // ─── Shared key dùng cho idempotency scenario ─────────────────────────────────
 // Tất cả VU trong scenario idempotency_concurrent dùng chung key này
-const SHARED_IDEMPOTENT_KEY = randomUUID();
+const SHARED_IDEMPOTENT_KEY = uuidv4();
 
 // ─── Default function (dùng cho ramp_up và spike) ─────────────────────────────
 export default function () {
@@ -101,7 +102,7 @@ export default function () {
 // Scenario: mỗi VU dùng key riêng → mọi request đều là lần đầu
 function runNormalTest() {
   group("normal_request", () => {
-    const idempotentKey = randomUUID();
+    const idempotentKey = uuidv4();
     const orderId = `ORDER-${Date.now()}-${__VU}`;
     const payload = makePayload(orderId, Math.random() * 1000);
     const params = buildParams(idempotentKey, { type: "first_time" });
@@ -130,7 +131,7 @@ function runIdempotencyTest() {
   group("idempotency_test", () => {
     // 70% dùng shared key (duplicate), 30% dùng key mới (unique)
     const isDuplicate = Math.random() < 0.7;
-    const idempotentKey = isDuplicate ? SHARED_IDEMPOTENT_KEY : randomUUID();
+    const idempotentKey = isDuplicate ? SHARED_IDEMPOTENT_KEY : uuidv4();
     const orderId = isDuplicate
       ? "ORDER-IDEMPOTENT-FIXED"
       : `ORDER-UNIQUE-${Date.now()}-${__VU}`;
@@ -166,7 +167,7 @@ export function setup() {
   const res = http.post(
     ENDPOINT,
     makePayload("ORDER-WARMUP", 1.0),
-    buildParams(randomUUID())
+    buildParams(uuidv4())
   );
   if (res.status === 0) {
     throw new Error(`Server unreachable at ${ENDPOINT}. Hãy khởi động Spring Boot trước.`);
