@@ -5,13 +5,18 @@ import com.dev.practicejava.microsevices_pattern.idempotent.model.IdempotentRequ
 import com.dev.practicejava.repository.mysql.IdempotencyKeyRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Persistable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
 import java.util.HexFormat;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 @Log4j2
@@ -26,50 +31,42 @@ public class IdempotentImplement {
 
     @Transactional
     public String processRequest(String idempotentKey, IdempotentRequest request) {
-
+        String requestHash = computeHash(request);
+        IdempotencyKeyEntity key;
         try {
-            String requestHash = computeHash(request);
-            var key = IdempotencyKeyEntity.insertNewKey(idempotentKey, requestHash);
-            key = idempotencyKeyRepository.saveAndFlush(key);
-            System.out.println("key: " + key);
-
-            return "OK";
+            key = IdempotencyKeyEntity.insertNewKey(idempotentKey, requestHash);
+            idempotencyKeyRepository.saveAndFlush(key);
         } catch (Exception e) {
-            log.error("error processing idempotent request", e);
+            if (e instanceof DataIntegrityViolationException) {
+                key = idempotencyKeyRepository
+                        .findByIdAndExpiresAtAfter(UUID.fromString(idempotentKey), Instant.now())
+                        .orElse(null);
+                if (key == null) {
+                    return "FAILED";
+                }
+
+                if (!Objects.equals(requestHash, key.getRequestHash())) {
+                    return "Error: same key but different request hash";
+                }
+
+                if (IdempotencyKeyEntity.IdempotencyStatus.COMPLETED.equals(key.getStatus())) {
+                    return "Response from DB: " + key.getResponseBody();
+                }
+
+                if (IdempotencyKeyEntity.IdempotencyStatus.IN_PROGRESS.equals(key.getStatus())) {
+                    return "Request still processing";
+                }
+            }
             throw new RuntimeException(e);
         }
 
-//        String requestHash = computeHash(request);
-//        var key = idempotencyKeyRepository.findByIdAndExpiresAtAfter(UUID.fromString(idempotentKey), Instant.now()).orElse(null);
-//        if (key != null) {
-//            log.info("key = {}", key.getId());
-//            // check request hash
-//            if (!Objects.equals(requestHash, key.getRequestHash())) {
-//                // bug client
-//                return "request invalid";
-//            } else if (IdempotencyKeyEntity.IdempotencyStatus.COMPLETED.equals(key.getStatus())) { // case 2
-//                return key.getResponseBody();
-//            }
-//
-//            // check status
-//            if (IdempotencyKeyEntity.IdempotencyStatus.IN_PROGRESS.equals(key.getStatus())) { // case 3
-//                // return status
-//                return "request processing";
-//            }
-//        }
-//
-//        if (key == null) {
-//            key = IdempotencyKeyEntity.insertNewKey(idempotentKey, requestHash);
-//        }
-//
-//        mockHandleBusiness();
-//
-//        key.setStatus(IdempotencyKeyEntity.IdempotencyStatus.COMPLETED);
-//        key.setResponseStatus(HttpStatus.OK.value());
-//        key.setResponseBody("COMPLETED");
-//        idempotencyKeyRepository.save(key);
-//
-//        return "COMPLETED-function";
+        mockHandleBusiness();
+        key.setStatus(IdempotencyKeyEntity.IdempotencyStatus.COMPLETED);
+        key.setResponseStatus(201);
+        key.setResponseBody("SUCCESS");
+        idempotencyKeyRepository.saveAndFlush(key);
+
+        return "Response success";
     }
 
     private void mockHandleBusiness() {

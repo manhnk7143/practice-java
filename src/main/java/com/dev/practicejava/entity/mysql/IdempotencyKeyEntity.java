@@ -2,6 +2,7 @@ package com.dev.practicejava.entity.mysql;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import org.springframework.data.domain.Persistable;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -11,7 +12,7 @@ import java.util.UUID;
 @Data
 @Entity
 @Table(name = "idempotency_keys")
-public class IdempotencyKeyEntity {
+public class IdempotencyKeyEntity implements Persistable<UUID> {
 
     @Id
     // @GeneratedValue(strategy = GenerationType.UUID)
@@ -37,6 +38,21 @@ public class IdempotencyKeyEntity {
 
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
+
+
+    @Transient
+    private boolean isNew = true;
+
+    @Override
+    public boolean isNew() {
+        return this.isNew;
+    }
+
+    @PostLoad
+    @PostPersist
+    void markNotNew() {
+        this.isNew = false;
+    }
 
     public enum IdempotencyStatus {
         IN_PROGRESS,
