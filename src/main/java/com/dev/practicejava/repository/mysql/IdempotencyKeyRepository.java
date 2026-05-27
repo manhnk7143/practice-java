@@ -11,7 +11,9 @@ import java.util.UUID;
 
 public interface IdempotencyKeyRepository extends JpaRepository<IdempotencyKeyEntity, UUID> {
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<IdempotencyKeyEntity> findByIdAndExpiresAtAfter(UUID id, Instant now);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<IdempotencyKeyEntity> findWithLockByIdAndExpiresAtAfter(UUID id, Instant now);
 
 }
