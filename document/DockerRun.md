@@ -6,7 +6,7 @@
 
 * docker run --name mariadb -p 3307:3306 -v mariadb_volume:/var/lib/mysql/ -d -e "MARIADB_ROOT_PASSWORD=admin" mariadb
 
-* docker run --name postgresql -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=admin -p 5432:5432 -v postgresql_volume:/var/lib/postgresql/data -d postgres
+* docker run --name postgresql -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=admin -p 5432:5432 -v postgresql_volume:/var/lib/postgresql -d postgres
 
 * docker run -p 8080:8080 -e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak:20.0.1 start-dev
 
