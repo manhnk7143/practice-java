@@ -84,7 +84,7 @@ public class IdempotentImplementV2 {
             log.info("mockHandleBusiness.......");
             TimeUnit.SECONDS.sleep(5);
         } catch (InterruptedException e) {
-            Thread.currentThread().interrupt(); // restore interrupt flag cho upstream (Tomcat, thread pool) biết thread đang bị interrupt
+            Thread.currentThread().interrupt();
             throw new RuntimeException(e);
         }
     }
@@ -98,5 +98,4 @@ public class IdempotentImplementV2 {
             throw new RuntimeException("Không thể tính hash cho request body", e);
         }
     }
-
 }

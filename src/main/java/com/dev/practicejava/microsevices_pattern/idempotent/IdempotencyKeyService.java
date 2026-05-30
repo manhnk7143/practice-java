@@ -17,20 +17,22 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class IdempotencyKeyService {
 
+    static final String MYSQL_TM = "mysqlTransactionManager";
+
     private final IdempotencyKeyRepository idempotencyKeyRepository;
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(transactionManager = MYSQL_TM, propagation = Propagation.REQUIRES_NEW)
     public void insertKey(String idempotentKey, String requestHash) {
         var newKey = IdempotencyKeyEntity.insertNewKey(idempotentKey, requestHash);
         idempotencyKeyRepository.saveAndFlush(newKey);
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(transactionManager = MYSQL_TM, propagation = Propagation.REQUIRES_NEW)
     public Optional<IdempotencyKeyEntity> getKey(UUID id) {
         return idempotencyKeyRepository.findByIdAndExpiresAtAfter(id, Instant.now());
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(transactionManager = MYSQL_TM, propagation = Propagation.REQUIRES_NEW)
     public void completeKey(UUID id, String responseBody) {
         var key = idempotencyKeyRepository
                 .findWithLockByIdAndExpiresAtAfter(id, Instant.now())
@@ -41,9 +43,8 @@ public class IdempotencyKeyService {
         idempotencyKeyRepository.save(key);
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(transactionManager = MYSQL_TM, propagation = Propagation.REQUIRES_NEW)
     public void deleteKey(UUID id) {
         idempotencyKeyRepository.deleteById(id);
     }
-
 }

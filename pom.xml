@@ -122,6 +122,13 @@
             <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
 
+        <!-- Redis — Redisson là client duy nhất, cover lock + counter + bucket -->
+        <dependency>
+            <groupId>org.redisson</groupId>
+            <artifactId>redisson</artifactId>
+            <version>4.4.0</version>
+        </dependency>
+
         <!-- Apache HttpClient 5 cho RestTemplate -->
         <dependency>
             <groupId>org.apache.httpcomponents.client5</groupId>
