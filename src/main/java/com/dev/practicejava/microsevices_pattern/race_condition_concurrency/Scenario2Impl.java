@@ -40,7 +40,7 @@ public class Scenario2Impl {
     @Lazy @Autowired
     private Scenario2Impl self;
 
-    static final String PG             = "postgresTransactionManager";
+    static final String POSTGRES_TRANSACTION_MANAGER = "postgresTransactionManager";
     static final String KEY_COUNTER    = "voucher:counter:";
     static final String KEY_IDEMPOTENT = "voucher:idempotent:";
     static final String KEY_LOCK       = "voucher:lock:";
@@ -48,7 +48,7 @@ public class Scenario2Impl {
     // ─────────────────────────────────────────────────────────────
     // Q1: no lock — reproduces the race condition bug
     // ─────────────────────────────────────────────────────────────
-    @Transactional(transactionManager = PG)
+    @Transactional(transactionManager = POSTGRES_TRANSACTION_MANAGER)
     public ClaimResult claimNaive(String voucherCode) {
         VoucherEntity voucher = findAndValidate(voucherCode);
         voucher.setUsedCount(voucher.getUsedCount() + 1);
@@ -61,7 +61,7 @@ public class Scenario2Impl {
     // ─────────────────────────────────────────────────────────────
     // Q2 fix 1: Pessimistic lock — SELECT FOR UPDATE
     // ─────────────────────────────────────────────────────────────
-    @Transactional(transactionManager = PG)
+    @Transactional(transactionManager = POSTGRES_TRANSACTION_MANAGER)
     public ClaimResult claimPessimistic(String voucherCode) {
         VoucherEntity voucher = voucherRepository.findByCodeForUpdate(voucherCode)
                 .orElseThrow(() -> new VoucherException.NotFoundException(voucherCode));
@@ -77,7 +77,7 @@ public class Scenario2Impl {
     // Q2 fix 2: Optimistic lock — @Version on VoucherEntity
     // Throws ObjectOptimisticLockingFailureException on conflict → caller retries
     // ─────────────────────────────────────────────────────────────
-    @Transactional(transactionManager = PG)
+    @Transactional(transactionManager = POSTGRES_TRANSACTION_MANAGER)
     public ClaimResult claimOptimistic(String voucherCode) {
         VoucherEntity voucher = findAndValidate(voucherCode);
         voucher.setUsedCount(voucher.getUsedCount() + 1);

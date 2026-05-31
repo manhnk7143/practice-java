@@ -63,8 +63,8 @@ public class VoucherEntity {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-//    @Version
-    @Transient
+    @Version
+//    @Transient
     private Long version;
 
     public enum DiscountType {
