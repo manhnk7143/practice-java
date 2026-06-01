@@ -13,6 +13,7 @@ public class RedisConfig {
     public RedissonClient redissonClient() {
         Config config = new Config();
         config.setPassword("admin");
+        config.setLockWatchdogTimeout(30_000);
         config.useSingleServer()
                 .setAddress("redis://localhost:6379")
                 .setDatabase(0)
