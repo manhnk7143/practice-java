@@ -19,7 +19,7 @@ public class ZookeeperConfig {
     public CuratorFramework curatorFramework() {
 
         return CuratorFrameworkFactory.builder()
-                .connectString("127.0.0.1:2181")
+                .connectString("127.0.0.1:12181")
                 .sessionTimeoutMs(10000)
                 .connectionTimeoutMs(5000)
                 .retryPolicy(new ExponentialBackoffRetry(1000, 3))

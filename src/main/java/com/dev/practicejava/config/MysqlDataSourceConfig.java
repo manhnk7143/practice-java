@@ -34,7 +34,7 @@ public class MysqlDataSourceConfig {
     public DataSource mysqlDataSource() {
         HikariConfig config = new HikariConfig();
         config.setDriverClassName("com.mysql.cj.jdbc.Driver");
-        config.setJdbcUrl("jdbc:mysql://localhost:3306/test");
+        config.setJdbcUrl("jdbc:mysql://localhost:13306/test");
         config.setUsername("root");
         config.setPassword("admin");
         config.setPoolName("HikariPool-MySQL");

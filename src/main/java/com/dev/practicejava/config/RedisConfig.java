@@ -15,7 +15,7 @@ public class RedisConfig {
         config.setPassword("admin");
         config.setLockWatchdogTimeout(30_000);
         config.useSingleServer()
-                .setAddress("redis://localhost:6379")
+                .setAddress("redis://localhost:16379")
                 .setDatabase(0)
                 .setConnectTimeout(1000)
                 .setTimeout(1000)

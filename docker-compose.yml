@@ -50,6 +50,7 @@ services:
       - "12181:2181"
     environment:
       ZOO_TICK_TIME: 2000
+      ZOO_4LW_COMMANDS_WHITELIST: "mntr,conf,ruok" # Cho phép các lệnh mntr, conf, ruok để kiểm tra trạng thái của Zookeeper
     networks:
       - monitoring
 
@@ -127,7 +128,7 @@ services:
     container_name: zookeeper-exporter-practice-jv
     restart: unless-stopped
     ports:
-      - "18080:8080"
+      - "19141:9141"
     command:
       - "--zk-hosts=zookeeper:2181"
     depends_on:

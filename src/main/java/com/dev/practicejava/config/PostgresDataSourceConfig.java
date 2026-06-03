@@ -35,7 +35,7 @@ public class PostgresDataSourceConfig {
     public DataSource postgresDataSource() {
         HikariConfig config = new HikariConfig();
         config.setDriverClassName("org.postgresql.Driver");
-        config.setJdbcUrl("jdbc:postgresql://localhost:5432/test");
+        config.setJdbcUrl("jdbc:postgresql://localhost:15432/test");
         config.setUsername("postgres");
         config.setPassword("admin");
         config.setPoolName("HikariPool-PostgreSQL");
