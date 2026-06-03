@@ -1,0 +1,187 @@
+version: '3.8'
+name: practice-java
+
+services:
+  # ==================== DATABASES ====================
+  mysql:
+    image: mysql:8.4.9
+    container_name: mysql-practice-jv
+    restart: unless-stopped
+    ports:
+      - "13306:3306"
+    volumes:
+      - mysql_volume_pj:/var/lib/mysql/
+    environment:
+      MYSQL_ROOT_PASSWORD: admin
+    networks:
+      - monitoring
+
+  redis:
+    image: redis:8.8.0
+    container_name: redis-practice-jv
+    restart: unless-stopped
+    ports:
+      - "16379:6379"
+    command: redis-server --requirepass admin
+    volumes:
+      - redis_volume_pj:/data
+    networks:
+      - monitoring
+
+  postgresql:
+    image: postgres:17.10
+    container_name: postgresql-practice-jv
+    restart: unless-stopped
+    ports:
+      - "15432:5432"
+    volumes:
+      - postgresql_volume_pj:/var/lib/postgresql
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin
+    networks:
+      - monitoring
+
+  zookeeper:
+    image: zookeeper:3.9.4
+    container_name: zookeeper-practice-jv
+    restart: unless-stopped
+    ports:
+      - "12181:2181"
+    environment:
+      ZOO_TICK_TIME: 2000
+    networks:
+      - monitoring
+
+  # ==================== EXPORTERS ====================
+  mysql_exporter:
+    image: prom/mysqld-exporter:v0.19.0
+    container_name: mysql-exporter-practice-jv
+    restart: unless-stopped
+    ports:
+      - "19104:9104"
+    command:
+      - "--log.level=debug"
+      - "--collect.engine_innodb_status"
+      - "--collect.info_schema.processlist"
+      - "--collect.info_schema.tables"
+      - "--collect.info_schema.query_response_time"
+      - "--collect.perf_schema.file_events"
+      - "--collect.perf_schema.eventsstatements"
+      - "--collect.perf_schema.indexiowaits"
+      - "--collect.global_status"
+      - "--mysqld.username=root:admin"
+      - "--mysqld.address=mysql:3306"
+    depends_on:
+      - mysql
+    networks:
+      - monitoring
+
+  redis_exporter:
+    image: oliver006/redis_exporter:v1.84.0
+    container_name: redis-exporter-practice-jv
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: redis://redis:6379
+      REDIS_PASSWORD: admin
+    ports:
+      - "19121:9121"
+    depends_on:
+      - redis
+    networks:
+      - monitoring
+
+  node_exporter:
+    image: prom/node-exporter:v1.11.1
+    container_name: node-exporter-practice-jv
+    restart: unless-stopped
+    ports:
+      - "19100:9100"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.rootfs=/rootfs'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    networks:
+      - monitoring
+
+  postgres_exporter:
+    image: prometheuscommunity/postgres-exporter:v0.19.1
+    container_name: postgres-exporter-practice-jv
+    restart: unless-stopped
+    ports:
+      - "19187:9187"
+    environment:
+      DATA_SOURCE_NAME: "postgresql://postgres:admin@postgresql:5432/postgres?sslmode=disable"
+    depends_on:
+      - postgresql
+    networks:
+      - monitoring
+
+  zookeeper_exporter:
+    image: dabealu/zookeeper-exporter:v0.1.13
+    container_name: zookeeper-exporter-practice-jv
+    restart: unless-stopped
+    ports:
+      - "18080:8080"
+    command:
+      - "--zk-hosts=zookeeper:2181"
+    depends_on:
+      - zookeeper
+    networks:
+      - monitoring
+
+  # ==================== MONITORING ====================
+  prometheus:
+    image: prom/prometheus:v3.12.0
+    container_name: prometheus-practice-jv
+    restart: unless-stopped
+    ports:
+      - "19090:9090"
+    volumes:
+      - ./deployment/config/prometheus/:/etc/prometheus/
+      - ./deployment/data/prometheus_data:/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.console.libraries=/etc/prometheus/console_libraries"
+      - "--web.console.templates=/etc/prometheus/consoles"
+      - "--web.enable-lifecycle"
+    networks:
+      - monitoring
+
+  grafana:
+    image: grafana/grafana:12.4.4
+    container_name: grafana-practice-jv
+    restart: unless-stopped
+    ports:
+      - "13000:3000"
+    dns:
+      - 8.8.8.8
+    volumes:
+      - ./deployment/data/grafana_data:/var/lib/grafana
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_SERVER_DOMAIN: localhost
+      GF_LOG_MODE: "console file"
+      GF_LOG_FILTERS: "alerting.notifier.slack:debug alertmanager:debug ngalert:debug"
+    networks:
+      - monitoring
+
+networks:
+  monitoring:
+    driver: bridge
+
+volumes:
+  mysql_volume_pj:
+  postgresql_volume_pj:
+  redis_volume_pj:
