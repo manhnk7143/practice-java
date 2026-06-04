@@ -11,7 +11,7 @@ scrape_configs:
   - job_name: springboot_application
     scrape_interval: 5s
     static_configs:
-      - targets: ["host.docker.internal:8080"]
+      - targets: ["host.docker.internal:1001"]
     metrics_path: "/actuator/prometheus"
 
   - job_name: node_exporter
