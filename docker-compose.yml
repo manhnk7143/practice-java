@@ -11,8 +11,16 @@ services:
       - "13306:3306"
     volumes:
       - mysql_volume_pj:/var/lib/mysql/
+      - ./deployment/init-sql/mysql:/docker-entrypoint-initdb.d/
     environment:
       MYSQL_ROOT_PASSWORD: admin
+    command: --max_connections=100
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-padmin"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     networks:
       - monitoring
 
@@ -25,6 +33,12 @@ services:
     command: redis-server --requirepass admin
     volumes:
       - redis_volume_pj:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "admin", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
       - monitoring
 
@@ -36,9 +50,17 @@ services:
       - "15432:5432"
     volumes:
       - postgresql_volume_pj:/var/lib/postgresql
+      - ./deployment/init-sql/postgres:/docker-entrypoint-initdb.d/
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: admin
+    command: postgres -c max_connections=100
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     networks:
       - monitoring
 
@@ -51,6 +73,12 @@ services:
     environment:
       ZOO_TICK_TIME: 2000
       ZOO_4LW_COMMANDS_WHITELIST: "mntr,conf,ruok" # Cho phép các lệnh mntr, conf, ruok để kiểm tra trạng thái của Zookeeper
+    healthcheck:
+      test: ["CMD-SHELL", "echo ruok | nc localhost 2181 | grep imok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     networks:
       - monitoring
 
@@ -74,7 +102,14 @@ services:
       - "--mysqld.username=root:admin"
       - "--mysqld.address=mysql:3306"
     depends_on:
-      - mysql
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9104/metrics > /dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       - monitoring
 
@@ -88,7 +123,14 @@ services:
     ports:
       - "19121:9121"
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9121/metrics > /dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       - monitoring
 
@@ -107,6 +149,12 @@ services:
       - '--path.rootfs=/rootfs'
       - '--path.sysfs=/host/sys'
       - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9100/metrics > /dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       - monitoring
 
@@ -119,7 +167,14 @@ services:
     environment:
       DATA_SOURCE_NAME: "postgresql://postgres:admin@postgresql:5432/postgres?sslmode=disable"
     depends_on:
-      - postgresql
+      postgresql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9187/metrics > /dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       - monitoring
 
@@ -132,7 +187,14 @@ services:
     command:
       - "--zk-hosts=zookeeper:2181"
     depends_on:
-      - zookeeper
+      zookeeper:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9141/metrics > /dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       - monitoring
 
@@ -154,6 +216,12 @@ services:
       - "--web.console.libraries=/etc/prometheus/console_libraries"
       - "--web.console.templates=/etc/prometheus/consoles"
       - "--web.enable-lifecycle"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9090/-/healthy > /dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       - monitoring
 
@@ -175,6 +243,12 @@ services:
       GF_SERVER_DOMAIN: localhost
       GF_LOG_MODE: "console file"
       GF_LOG_FILTERS: "alerting.notifier.slack:debug alertmanager:debug ngalert:debug"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health > /dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     networks:
       - monitoring
 
