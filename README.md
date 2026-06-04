@@ -20,7 +20,7 @@ docker-compose -f .\docker-compose.yml up -d
 | **MySQL Exporter** | http://localhost:19104/metrics |
 | **Redis Exporter** | http://localhost:19121/metrics |
 | **Postgres Exporter** | http://localhost:19187/metrics |
-| **Zookeeper Exporter** | http://localhost:18080/metrics |
+| **Zookeeper Exporter** | http://localhost:19141/metrics |
 
 ---
 
