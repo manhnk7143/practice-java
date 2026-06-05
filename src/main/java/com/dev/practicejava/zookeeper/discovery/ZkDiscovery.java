@@ -49,7 +49,7 @@ public class ZkDiscovery {
                     String oldData = new String(oldNode.getData());
                     String newData = new String(newNode.getData());
                     replaceInstance(oldData, newData);
-                    System.out.println("[DISCOVERY] 🔄 UPDATED: " + oldData + " -> " + newData);
+                    System.out.println("[DISCOVERY] UPDATED: " + oldData + " -> " + newData);
                 })
                 .build();
 

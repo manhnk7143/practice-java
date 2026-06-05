@@ -4,6 +4,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.log4j.Log4j2;
 import org.apache.curator.framework.CuratorFramework;
+import org.apache.curator.framework.recipes.leader.LeaderLatch;
 import org.apache.curator.framework.recipes.leader.LeaderSelector;
 import org.apache.curator.framework.recipes.leader.LeaderSelectorListenerAdapter;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,16 +24,16 @@ public class MyLeaderService {
             @Override
             public void takeLeadership(CuratorFramework client) {
                 isLeader.set(true);
-                log.info("⭐ {} ĐÃ TRỞ THÀNH LEADER!", appName);
+                log.info("{} ĐÃ TRỞ THÀNH LEADER!", appName);
 
                 try {
                     Thread.currentThread().join();
                 } catch (InterruptedException e) {
-                    log.info("ℹ️ {} bị ngắt quyền Leader.", appName);
+                    log.info("{} bị ngắt quyền Leader.", appName);
                     Thread.currentThread().interrupt();
                 } finally {
                     isLeader.set(false);
-                    log.info("❌ {} ĐÃ TỪ BỎ VỊ TRÍ LEADER.", appName);
+                    log.info("{} ĐÃ TỪ BỎ VỊ TRÍ LEADER.", appName);
                 }
             }
         });
