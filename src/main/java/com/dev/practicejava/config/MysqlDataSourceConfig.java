@@ -40,8 +40,8 @@ public class MysqlDataSourceConfig {
         config.setPoolName("HikariPool-MySQL");
         config.setConnectionTestQuery("SELECT 1");
         config.setConnectionTimeout(10000L);
-        config.setMaximumPoolSize(50);
-        config.setMinimumIdle(50); // HikariCP recommend không set giá trị cho minimumIdle => mặc định = maximumPoolSize
+        config.setMaximumPoolSize(10);
+        config.setMinimumIdle(10); // HikariCP recommend không set giá trị cho minimumIdle => mặc định = maximumPoolSize
         config.setKeepaliveTime(TimeUnit.MINUTES.toMillis(10));
         config.setIdleTimeout(TimeUnit.MINUTES.toMillis(10));
         config.setMaxLifetime(TimeUnit.MINUTES.toMillis(30));

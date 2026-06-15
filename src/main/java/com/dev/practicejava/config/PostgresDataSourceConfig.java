@@ -41,8 +41,8 @@ public class PostgresDataSourceConfig {
         config.setPoolName("HikariPool-PostgreSQL");
         config.setConnectionTestQuery("SELECT 1");
         config.setConnectionTimeout(10_000L);
-        config.setMaximumPoolSize(50);
-        config.setMinimumIdle(50);
+        config.setMaximumPoolSize(10);
+        config.setMinimumIdle(10);
         config.setKeepaliveTime(TimeUnit.MINUTES.toMillis(10));
         config.setIdleTimeout(TimeUnit.MINUTES.toMillis(10));
         config.setMaxLifetime(TimeUnit.MINUTES.toMillis(30));
