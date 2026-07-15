@@ -1,7 +1,7 @@
 # proxy-on.ps1 - Kich hoat SSH tunnel SOCKS5 qua VPS
 # Traffic encrypted, bypass DPI
 
-$VPS_IP   = "165.101.114.180"
+$VPS_IP   = "103.137.184.242"
 $VPS_USER = "root"
 $SOCKS_PORT = 1080
 

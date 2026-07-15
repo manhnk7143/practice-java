@@ -16,6 +16,10 @@ logging:
     com.zaxxer.hikari: DEBUG
 server:
   port: 1998
+  tomcat:
+    max-connections: 8192
+    threads:
+      max: 200
 
 # Actuator endpoints
 management:
