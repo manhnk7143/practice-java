@@ -17,7 +17,7 @@ Hầu hết developer học framework trước, tool trước. Kết quả: code
 ## Mục lục
 
 1. [Linux / Ubuntu](./01-linux.md)
-2. [Networking](./02-networking.md)
+2. [Networking](./networking/) — *chia thành 15 bài, mỗi bài 1–2 tiếng*
 3. [Data Structures cho Systems](./03-data-structures.md)
 
 ---
