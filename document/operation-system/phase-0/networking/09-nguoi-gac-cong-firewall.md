@@ -1,6 +1,6 @@
 # Bài 09 — Người gác cổng: firewall và conntrack
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~90 phút (đọc 50 + lab 40)
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~90 phút (đọc 50 + lab 40)
 > **Bài trước**: [Bài 08 — Niêm phong: TLS/HTTPS](./08-niem-phong-tls-https.md) · **Bài tiếp**: [Bài 10 — Vào server: SSH](./10-vao-server-ssh.md)
 >
 > **Lab**: ⚙️ **cần một máy thứ hai.** Một VM Ubuntu là đủ — laptop của bạn đóng vai client.

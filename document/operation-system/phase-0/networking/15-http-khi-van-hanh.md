@@ -1,6 +1,6 @@
 # Bài 15 — HTTP khi vận hành: 5xx, log và timeout xếp tầng
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~90 phút
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~90 phút
 > **Bài trước**: [Bài 14 — TCP khi scale](./14-tcp-khi-scale.md) · **Bài tiếp**: [Bài 16 — Container và Kubernetes](./16-container-va-kubernetes.md)
 >
 > **Lab**: 💻 chạy trọn trên máy bạn.

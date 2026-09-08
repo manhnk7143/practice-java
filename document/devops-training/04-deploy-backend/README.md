@@ -44,8 +44,8 @@ Backend Spring Boot chạy trên server, kết nối được DB, phục vụ đ
 
 ## Đọc trước nếu cần
 
-- [Bài 05 — Port và bind address](../../operation-system/phase-0/networking-tu-zero/05-so-phong-port-va-bind.md) — nguyên nhân số một của "Connection refused"
-- [Bài 14 — TCP khi scale](../../operation-system/phase-0/networking-tu-zero/14-tcp-khi-scale.md) — mục file descriptor và systemd
+- [Bài 05 — Port và bind address](../../operation-system/phase-0/networking/05-so-phong-port-va-bind.md) — nguyên nhân số một của "Connection refused"
+- [Bài 14 — TCP khi scale](../../operation-system/phase-0/networking/14-tcp-khi-scale.md) — mục file descriptor và systemd
 
 ---
 

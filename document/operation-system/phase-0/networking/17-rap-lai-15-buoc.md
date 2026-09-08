@@ -1,6 +1,6 @@
 # Bài 17 — Ráp lại: chuyện gì xảy ra khi bạn gõ google.com
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~60 phút
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~60 phút
 > **Bài trước**: [Bài 16 — Container và Kubernetes](./16-container-va-kubernetes.md) · **Bài tiếp**: [Bài 18 — Quy trình debug và bộ công cụ](./18-quy-trinh-debug-va-cong-cu.md)
 >
 > **Lab**: 💻 một lệnh duy nhất, nhưng là lệnh tổng kết cả bộ tài liệu.

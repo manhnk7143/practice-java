@@ -1,6 +1,6 @@
 # Bài 06 — Chuyển phát: TCP và UDP
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~90 phút (đọc 45 + lab 45)
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~90 phút (đọc 45 + lab 45)
 > **Bài trước**: [Bài 05 — Số phòng: port, socket và bind address](./05-so-phong-port-va-bind.md) · **Bài tiếp**: [Bài 07 — Ngôn ngữ: HTTP](./07-ngon-ngu-http.md)
 >
 > **Lab**: 💻 chạy trọn trên máy bạn.

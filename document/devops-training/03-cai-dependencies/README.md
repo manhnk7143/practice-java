@@ -46,9 +46,9 @@ Database chạy trên server, cấu hình cơ bản hợp lý, bảo mật đún
 
 ## Đọc trước nếu cần
 
-- [Bài 05 — Port và bind address](../../operation-system/phase-0/networking-tu-zero/05-so-phong-port-va-bind.md) — vì sao `127.0.0.1` vs `0.0.0.0` quyết định ai vào được
-- [Bài 09 — Firewall](../../operation-system/phase-0/networking-tu-zero/09-nguoi-gac-cong-firewall.md)
-- [Bài 11 — Bastion](../../operation-system/phase-0/networking-tu-zero/11-cong-vao-ha-tang-bastion.md) — mục 4: tunnel tới DB cho GUI tool
+- [Bài 05 — Port và bind address](../../operation-system/phase-0/networking/05-so-phong-port-va-bind.md) — vì sao `127.0.0.1` vs `0.0.0.0` quyết định ai vào được
+- [Bài 09 — Firewall](../../operation-system/phase-0/networking/09-nguoi-gac-cong-firewall.md)
+- [Bài 11 — Bastion](../../operation-system/phase-0/networking/11-cong-vao-ha-tang-bastion.md) — mục 4: tunnel tới DB cho GUI tool
 
 ---
 

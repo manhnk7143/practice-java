@@ -1,6 +1,6 @@
 # Bài 04 — Danh bạ: DNS
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~90 phút (đọc 55 + lab 35)
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~90 phút (đọc 55 + lab 35)
 > **Bài trước**: [Bài 03 — Ra khỏi nhà: routing, gateway, NAT](./03-ra-khoi-nha-routing-nat.md) · **Bài tiếp**: [Bài 05 — Số phòng: port, socket và bind address](./05-so-phong-port-va-bind.md)
 >
 > **Lab**: 💻 chạy trọn trên máy bạn.

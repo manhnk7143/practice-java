@@ -1,6 +1,6 @@
 # Bài 18 — Quy trình debug và bộ công cụ
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~90 phút
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~90 phút
 > **Bài trước**: [Bài 17 — Ráp lại: 15 bước](./17-rap-lai-15-buoc.md) · **Bài tiếp**: — (bài cuối)
 >
 > **Đây là bài tra cứu.** Không cần thuộc — chỉ cần biết trong này có gì và quay lại khi cần.

@@ -1,6 +1,6 @@
 # Bài 16 — Container và Kubernetes
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~60 phút
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~60 phút
 > **Bài trước**: [Bài 15 — HTTP khi vận hành](./15-http-khi-van-hanh.md) · **Bài tiếp**: [Bài 17 — Ráp lại: 15 bước](./17-rap-lai-15-buoc.md)
 >
 > **Lab**: 💻 chạy trên máy bạn nếu có Docker. Không có cũng đọc hiểu được.

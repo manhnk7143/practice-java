@@ -1,6 +1,6 @@
 # Bài 12 — Chia tải: load balancer
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~2 tiếng (đọc 70 + lab 50)
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~2 tiếng (đọc 70 + lab 50)
 > **Bài trước**: [Bài 11 — Cổng vào hạ tầng: bastion host](./11-cong-vao-ha-tang-bastion.md) · **Bài tiếp**: [Bài 13 — Mạng trên cloud](./13-mang-tren-cloud.md)
 >
 > **Lab**: 💻 chạy trọn trên máy bạn — nginx và 2 backend giả trên cùng một máy.

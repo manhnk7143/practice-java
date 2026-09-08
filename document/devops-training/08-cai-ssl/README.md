@@ -50,7 +50,7 @@ Phải test cả hai. Và nên có giám sát từ bên ngoài — cert hết h�
 
 ## Đọc trước nếu cần
 
-- [Bài 08 — TLS/HTTPS](../../operation-system/phase-0/networking-tu-zero/08-niem-phong-tls-https.md) — chuỗi tin cậy, SNI, ba lỗi cert kinh điển, `fullchain.pem` vs `cert.pem`, cảnh báo HSTS, setup Let's Encrypt
+- [Bài 08 — TLS/HTTPS](../../operation-system/phase-0/networking/08-niem-phong-tls-https.md) — chuỗi tin cậy, SNI, ba lỗi cert kinh điển, `fullchain.pem` vs `cert.pem`, cảnh báo HSTS, setup Let's Encrypt
 
 ---
 

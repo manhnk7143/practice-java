@@ -47,8 +47,8 @@ Một server Ubuntu **sẵn sàng dùng**, đã hardening cơ bản, và bạn *
 
 ## Đọc trước nếu cần
 
-- [Bài 10 — SSH](../../operation-system/phase-0/networking-tu-zero/10-vao-server-ssh.md) — key auth, `sshd -t`, cầu chì với `at`, cách vào lại khi bị lock out
-- [Bài 09 — Firewall](../../operation-system/phase-0/networking-tu-zero/09-nguoi-gac-cong-firewall.md) — thứ tự bật ufw an toàn, DROP vs REJECT
+- [Bài 10 — SSH](../../operation-system/phase-0/networking/10-vao-server-ssh.md) — key auth, `sshd -t`, cầu chì với `at`, cách vào lại khi bị lock out
+- [Bài 09 — Firewall](../../operation-system/phase-0/networking/09-nguoi-gac-cong-firewall.md) — thứ tự bật ufw an toàn, DROP vs REJECT
 
 ---
 

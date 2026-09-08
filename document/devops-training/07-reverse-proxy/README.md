@@ -51,9 +51,9 @@ Nghĩa là: chỉ cho phép **đúng origin frontend của bạn**, không phả
 
 ## Đọc trước nếu cần
 
-- [Bài 12 — Load balancer](../../operation-system/phase-0/networking-tu-zero/12-chia-tai-load-balancer.md) — `proxy_set_header Host`, ba dòng keepalive, X-Forwarded-For và vì sao không tin nó vô điều kiện
-- [Bài 07 — HTTP](../../operation-system/phase-0/networking-tu-zero/07-ngon-ngu-http.md) — mục 4 CORS đầy đủ: preflight, ba cái bẫy
-- [Bài 15 — HTTP khi vận hành](../../operation-system/phase-0/networking-tu-zero/15-http-khi-van-hanh.md) — cấu hình `log_format` có `upstream_response_time` **ngay bây giờ**, đừng đợi có sự cố
+- [Bài 12 — Load balancer](../../operation-system/phase-0/networking/12-chia-tai-load-balancer.md) — `proxy_set_header Host`, ba dòng keepalive, X-Forwarded-For và vì sao không tin nó vô điều kiện
+- [Bài 07 — HTTP](../../operation-system/phase-0/networking/07-ngon-ngu-http.md) — mục 4 CORS đầy đủ: preflight, ba cái bẫy
+- [Bài 15 — HTTP khi vận hành](../../operation-system/phase-0/networking/15-http-khi-van-hanh.md) — cấu hình `log_format` có `upstream_response_time` **ngay bây giờ**, đừng đợi có sự cố
 
 ---
 

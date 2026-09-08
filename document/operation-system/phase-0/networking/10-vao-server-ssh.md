@@ -1,6 +1,6 @@
 # Bài 10 — Vào server: SSH
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~2 tiếng
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~2 tiếng
 > **Bài trước**: [Bài 09 — Người gác cổng: firewall và conntrack](./09-nguoi-gac-cong-firewall.md) · **Bài tiếp**: [Bài 11 — Cổng vào hạ tầng: bastion host](./11-cong-vao-ha-tang-bastion.md)
 >
 > **Lab**: 💻 phần lớn chạy trên máy bạn. Có một VM để thực hành đầy đủ thì tốt nhất.

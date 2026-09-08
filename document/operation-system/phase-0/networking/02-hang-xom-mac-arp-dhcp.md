@@ -1,6 +1,6 @@
 # Bài 02 — Hàng xóm: MAC, ARP và DHCP
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~80 phút (đọc 45 + lab 35)
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~80 phút (đọc 45 + lab 35)
 > **Bài trước**: [Bài 01 — Địa chỉ: IP và CIDR](./01-dia-chi-ip-va-cidr.md) · **Bài tiếp**: [Bài 03 — Ra khỏi nhà: routing, gateway, NAT](./03-ra-khoi-nha-routing-nat.md)
 >
 > **Lab**: 💻 chạy trọn trên máy bạn.

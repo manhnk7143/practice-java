@@ -1,6 +1,6 @@
 # Bài 03 — Ra khỏi nhà: routing, gateway và NAT
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~80 phút (đọc 45 + lab 35)
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~80 phút (đọc 45 + lab 35)
 > **Bài trước**: [Bài 02 — Hàng xóm: MAC, ARP, DHCP](./02-hang-xom-mac-arp-dhcp.md) · **Bài tiếp**: [Bài 04 — Danh bạ: DNS](./04-danh-ba-dns.md)
 >
 > **Lab**: 💻 chạy trọn trên máy bạn.

@@ -44,7 +44,7 @@
 
 ## Đọc trước nếu cần
 
-- [Bài 04 — DNS](../../operation-system/phase-0/networking-tu-zero/04-danh-ba-dns.md) — TTL, các loại record, quy trình migrate DNS, bẫy CNAME apex, negative caching
+- [Bài 04 — DNS](../../operation-system/phase-0/networking/04-danh-ba-dns.md) — TTL, các loại record, quy trình migrate DNS, bẫy CNAME apex, negative caching
 
 ---
 

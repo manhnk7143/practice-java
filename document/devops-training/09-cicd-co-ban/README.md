@@ -54,8 +54,8 @@ Script cho BE và FE sẽ khác nhau.
 
 ## Đọc trước nếu cần
 
-- [Bài 10 — SSH](../../operation-system/phase-0/networking-tu-zero/10-vao-server-ssh.md) — key auth, deploy key, `~/.ssh/config`
-- [Bài 12 — Load balancer](../../operation-system/phase-0/networking-tu-zero/12-chia-tai-load-balancer.md) — mục 8: các bước zero-downtime deploy và điều kiện app phải xử lý SIGTERM đúng
+- [Bài 10 — SSH](../../operation-system/phase-0/networking/10-vao-server-ssh.md) — key auth, deploy key, `~/.ssh/config`
+- [Bài 12 — Load balancer](../../operation-system/phase-0/networking/12-chia-tai-load-balancer.md) — mục 8: các bước zero-downtime deploy và điều kiện app phải xử lý SIGTERM đúng
 
 ---
 

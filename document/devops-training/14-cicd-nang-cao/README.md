@@ -57,8 +57,8 @@ Canary chỉ có ý nghĩa nếu bạn **đo được** bản mới tốt hay x�
 
 ## Đọc trước nếu cần
 
-- [Bài 12 — Load balancer](../../operation-system/phase-0/networking-tu-zero/12-chia-tai-load-balancer.md) — mục 8: ba chiến lược deploy, và vì sao rolling đòi API tương thích ngược
-- [Bài 15 — HTTP khi vận hành](../../operation-system/phase-0/networking-tu-zero/15-http-khi-van-hanh.md) — retry storm, vì sao retry phải kèm backoff
+- [Bài 12 — Load balancer](../../operation-system/phase-0/networking/12-chia-tai-load-balancer.md) — mục 8: ba chiến lược deploy, và vì sao rolling đòi API tương thích ngược
+- [Bài 15 — HTTP khi vận hành](../../operation-system/phase-0/networking/15-http-khi-van-hanh.md) — retry storm, vì sao retry phải kèm backoff
 
 ---
 

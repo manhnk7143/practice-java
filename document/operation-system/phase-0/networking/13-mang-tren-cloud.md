@@ -1,6 +1,6 @@
 # Bài 13 — Mạng trên cloud: VPC, subnet và endpoint
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~90 phút
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~90 phút
 > **Bài trước**: [Bài 12 — Chia tải: load balancer](./12-chia-tai-load-balancer.md) · **Bài tiếp**: [Bài 14 — TCP khi scale](./14-tcp-khi-scale.md)
 >
 > **Lab**: 📖 chủ yếu là đọc và tính toán. Có tài khoản AWS thì làm được phần thực hành; không có cũng không sao.

@@ -1,6 +1,6 @@
 # Bài 01 — Địa chỉ: IP và CIDR
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~80 phút (đọc 45 + lab 35)
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~80 phút (đọc 45 + lab 35)
 > **Bài trước**: [Bài 00 — Câu hỏi mở đầu và bản đồ](./00-cau-hoi-mo-dau-va-ban-do.md) · **Bài tiếp**: Bài 02 — Hàng xóm: MAC, ARP, DHCP
 >
 > **Lab**: 💻 chạy trọn trên máy bạn, không cần dựng gì.

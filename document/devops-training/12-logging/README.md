@@ -49,8 +49,8 @@ Khi có sự cố, bạn tìm được **một request cụ thể** đi qua ngin
 
 ## Đọc trước nếu cần
 
-- [Bài 15 — HTTP khi vận hành](../../operation-system/phase-0/networking-tu-zero/15-http-khi-van-hanh.md) — mục 3: `log_format` với `rt`/`urt`/`us`/`ua` và cách đọc chúng; mục 4: quy trình điều tra 504
-- [Bài 18 — Quy trình debug](../../operation-system/phase-0/networking-tu-zero/18-quy-trinh-debug-va-cong-cu.md)
+- [Bài 15 — HTTP khi vận hành](../../operation-system/phase-0/networking/15-http-khi-van-hanh.md) — mục 3: `log_format` với `rt`/`urt`/`us`/`ua` và cách đọc chúng; mục 4: quy trình điều tra 504
+- [Bài 18 — Quy trình debug](../../operation-system/phase-0/networking/18-quy-trinh-debug-va-cong-cu.md)
 
 ---
 

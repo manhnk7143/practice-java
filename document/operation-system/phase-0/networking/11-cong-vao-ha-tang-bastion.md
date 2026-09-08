@@ -1,6 +1,6 @@
 # Bài 11 — Cổng vào hạ tầng: bastion host
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~90 phút
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~90 phút
 > **Bài trước**: [Bài 10 — Vào server: SSH](./10-vao-server-ssh.md) · **Bài tiếp**: [Bài 12 — Chia tải: load balancer](./12-chia-tai-load-balancer.md)
 >
 > **Lab**: ⚙️ cần ít nhất một VM để thực hành đầy đủ.

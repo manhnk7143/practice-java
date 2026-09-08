@@ -64,9 +64,9 @@ App chạy trên Kubernetes với đầy đủ probe, resource limit, Ingress. V
 
 ## Đọc trước nếu cần
 
-- [Bài 16 — Container và Kubernetes](../../operation-system/phase-0/networking-tu-zero/16-container-va-kubernetes.md) — bản đồ khái niệm, `kubectl get endpoints`, DNS trong cluster, bảng ánh xạ đầy đủ
-- [Bài 12 — Load balancer](../../operation-system/phase-0/networking-tu-zero/12-chia-tai-load-balancer.md) — mục 7: liveness vs readiness, giải thích kỹ vì sao tách hai cái là sống còn
-- [Bài 14 — TCP khi scale](../../operation-system/phase-0/networking-tu-zero/14-tcp-khi-scale.md) — mục 4: MTU 1450 của overlay
+- [Bài 16 — Container và Kubernetes](../../operation-system/phase-0/networking/16-container-va-kubernetes.md) — bản đồ khái niệm, `kubectl get endpoints`, DNS trong cluster, bảng ánh xạ đầy đủ
+- [Bài 12 — Load balancer](../../operation-system/phase-0/networking/12-chia-tai-load-balancer.md) — mục 7: liveness vs readiness, giải thích kỹ vì sao tách hai cái là sống còn
+- [Bài 14 — TCP khi scale](../../operation-system/phase-0/networking/14-tcp-khi-scale.md) — mục 4: MTU 1450 của overlay
 
 ---
 

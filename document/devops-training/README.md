@@ -2,7 +2,7 @@
 
 > Dựa trên repo **[minhpq331/devops-training](https://github.com/minhpq331/devops-training)** và bài viết **["Từ backend học DevOps qua việc Do It Yourself"](https://viblo.asia/p/tu-backend-hoc-devops-qua-viec-do-it-yourself-aNj4vvk246r)** của tác giả **Minh Phạm**.
 >
-> Bản này giữ nguyên **dàn ý 15 module** và **phương pháp** của tác giả, chỉ đổi stack sang **Java/Spring Boot** và nối vào [bộ tài liệu networking](../operation-system/phase-0/networking-tu-zero/) đã có.
+> Bản này giữ nguyên **dàn ý 15 module** và **phương pháp** của tác giả, chỉ đổi stack sang **Java/Spring Boot** và nối vào [bộ tài liệu networking](../operation-system/phase-0/networking/) đã có.
 
 ---
 
@@ -21,7 +21,7 @@ Tài liệu tự đọc     → link, bạn tự đọc tự rút ra
 
 > *"You will learn by doing and make mistakes, not just by reading or watching tutorial videos."* — tác giả
 
-Bạn sẽ Google, sẽ thử sai, sẽ làm hỏng, sẽ sửa. Đó là toàn bộ giá trị của bộ này. Nếu bạn muốn tài liệu giải thích cặn kẽ thì đó là việc của [bộ networking](../operation-system/phase-0/networking-tu-zero/) — đọc nó **khi cần**, không đọc trước.
+Bạn sẽ Google, sẽ thử sai, sẽ làm hỏng, sẽ sửa. Đó là toàn bộ giá trị của bộ này. Nếu bạn muốn tài liệu giải thích cặn kẽ thì đó là việc của [bộ networking](../operation-system/phase-0/networking/) — đọc nó **khi cần**, không đọc trước.
 
 ---
 
@@ -141,4 +141,4 @@ Sau 4 tháng bạn có một cuốn sổ đáng giá hơn mọi khoá học. Đ�
 ## Liên quan
 
 - [Lộ trình tổng quan](../devops-roadmap.md) — bối cảnh, thời lượng, triết lý
-- [Networking từ số 0](../operation-system/phase-0/networking-tu-zero/) — tra cứu khi cần, **đọc theo module chứ đừng đọc trước cả bộ**
+- [Networking document](../operation-system/phase-0/networking/) — tra cứu khi cần, **đọc theo module chứ đừng đọc trước cả bộ**

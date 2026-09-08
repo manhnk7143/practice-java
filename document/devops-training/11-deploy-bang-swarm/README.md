@@ -60,8 +60,8 @@ App chạy **nhiều bản sao**, cập nhật phiên bản mới **không rơi 
 
 ## Đọc trước nếu cần
 
-- [Bài 12 — Load balancer](../../operation-system/phase-0/networking-tu-zero/12-chia-tai-load-balancer.md) — mục 7: **liveness vs readiness** và vì sao nhầm hai cái là outage toàn phần; mục 8: zero-downtime deploy
-- [Bài 16 — Container và K8s](../../operation-system/phase-0/networking-tu-zero/16-container-va-kubernetes.md)
+- [Bài 12 — Load balancer](../../operation-system/phase-0/networking/12-chia-tai-load-balancer.md) — mục 7: **liveness vs readiness** và vì sao nhầm hai cái là outage toàn phần; mục 8: zero-downtime deploy
+- [Bài 16 — Container và K8s](../../operation-system/phase-0/networking/16-container-va-kubernetes.md)
 
 ---
 

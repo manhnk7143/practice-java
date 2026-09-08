@@ -54,8 +54,8 @@ App chạy trong container, image **gọn và build nhanh**, và bạn **giải 
 
 ## Đọc trước nếu cần
 
-- [Bài 16 — Container và Kubernetes](../../operation-system/phase-0/networking-tu-zero/16-container-va-kubernetes.md) — mục 1: network namespace riêng, ba nghĩa của `localhost`, publish port là DNAT
-- [Bài 05 — Port và bind](../../operation-system/phase-0/networking-tu-zero/05-so-phong-port-va-bind.md)
+- [Bài 16 — Container và Kubernetes](../../operation-system/phase-0/networking/16-container-va-kubernetes.md) — mục 1: network namespace riêng, ba nghĩa của `localhost`, publish port là DNAT
+- [Bài 05 — Port và bind](../../operation-system/phase-0/networking/05-so-phong-port-va-bind.md)
 
 ---
 

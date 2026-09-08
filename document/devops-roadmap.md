@@ -142,21 +142,21 @@ Repo viết cho Node.js. Ánh xạ sang stack của bạn:
 
 ## Phần IV — Nối với bộ tài liệu networking đã có
 
-Đây là lợi thế lớn nhất của bro so với người mới bắt đầu: **bộ [networking-tu-zero](./operation-system/phase-0/networking-tu-zero/) 19 bài đã phủ sẵn phần lý thuyết** cho gần một nửa số module.
+Đây là lợi thế lớn nhất của bro so với người mới bắt đầu: **bộ [networking](./operation-system/phase-0/networking/) 19 bài đã phủ sẵn phần lý thuyết** cho gần một nửa số module.
 
 | Module training | Đọc trước bài nào | Vì sao |
 |---|---|---|
-| **2** Setup a server | [Bài 10 SSH](./operation-system/phase-0/networking-tu-zero/10-vao-server-ssh.md) · [Bài 09 Firewall](./operation-system/phase-0/networking-tu-zero/09-nguoi-gac-cong-firewall.md) | `sshd -t` trước khi reload, `ufw allow 22` trước khi enable — hai thứ cứu bạn khỏi mất server |
-| **3** Setup dependencies | [Bài 05 Port & bind](./operation-system/phase-0/networking-tu-zero/05-so-phong-port-va-bind.md) · [Bài 09](./operation-system/phase-0/networking-tu-zero/09-nguoi-gac-cong-firewall.md) | Vì sao DB nên bind LAN chứ không `0.0.0.0`, và không bao giờ mở port ra internet |
-| **4** Deploy backend | [Bài 05](./operation-system/phase-0/networking-tu-zero/05-so-phong-port-va-bind.md) | Bind `127.0.0.1` vs `0.0.0.0` — tác giả nhấn mạnh đúng điểm này |
-| **5** Deploy frontend | [Bài 07 HTTP](./operation-system/phase-0/networking-tu-zero/07-ngon-ngu-http.md) | CORS — bạn sẽ gặp ngay ở đây |
-| **6** Setup domain | [Bài 04 DNS](./operation-system/phase-0/networking-tu-zero/04-danh-ba-dns.md) | TTL, A record, NS record, vì sao đổi DNS chưa có hiệu lực ngay |
-| **7** Reverse proxy | [Bài 12 Load balancer](./operation-system/phase-0/networking-tu-zero/12-chia-tai-load-balancer.md) · [Bài 07](./operation-system/phase-0/networking-tu-zero/07-ngon-ngu-http.md) | `proxy_set_header Host`, ba dòng keepalive, CORS preflight |
-| **8** Setup SSL | [Bài 08 TLS](./operation-system/phase-0/networking-tu-zero/08-niem-phong-tls-https.md) | `fullchain.pem` vs `cert.pem`, SNI, alert cert 21 ngày |
-| **9** CI/CD basics | [Bài 10 SSH](./operation-system/phase-0/networking-tu-zero/10-vao-server-ssh.md) | SSH key cho CI, deploy key, không commit secret |
-| **12** Logging | [Bài 15 HTTP vận hành](./operation-system/phase-0/networking-tu-zero/15-http-khi-van-hanh.md) | `log_format` có `upstream_response_time` — **cấu hình trước khi cần** |
-| **13** Kubernetes | [Bài 16 Container & K8s](./operation-system/phase-0/networking-tu-zero/16-container-va-kubernetes.md) · [Bài 14 MTU](./operation-system/phase-0/networking-tu-zero/14-tcp-khi-scale.md) | `kubectl get endpoints`, MTU 1450 của overlay |
-| **15** Monitoring | [Bài 18 Debug](./operation-system/phase-0/networking-tu-zero/18-quy-trinh-debug-va-cong-cu.md) | Đo bằng bằng chứng, không đoán |
+| **2** Setup a server | [Bài 10 SSH](./operation-system/phase-0/networking/10-vao-server-ssh.md) · [Bài 09 Firewall](./operation-system/phase-0/networking/09-nguoi-gac-cong-firewall.md) | `sshd -t` trước khi reload, `ufw allow 22` trước khi enable — hai thứ cứu bạn khỏi mất server |
+| **3** Setup dependencies | [Bài 05 Port & bind](./operation-system/phase-0/networking/05-so-phong-port-va-bind.md) · [Bài 09](./operation-system/phase-0/networking/09-nguoi-gac-cong-firewall.md) | Vì sao DB nên bind LAN chứ không `0.0.0.0`, và không bao giờ mở port ra internet |
+| **4** Deploy backend | [Bài 05](./operation-system/phase-0/networking/05-so-phong-port-va-bind.md) | Bind `127.0.0.1` vs `0.0.0.0` — tác giả nhấn mạnh đúng điểm này |
+| **5** Deploy frontend | [Bài 07 HTTP](./operation-system/phase-0/networking/07-ngon-ngu-http.md) | CORS — bạn sẽ gặp ngay ở đây |
+| **6** Setup domain | [Bài 04 DNS](./operation-system/phase-0/networking/04-danh-ba-dns.md) | TTL, A record, NS record, vì sao đổi DNS chưa có hiệu lực ngay |
+| **7** Reverse proxy | [Bài 12 Load balancer](./operation-system/phase-0/networking/12-chia-tai-load-balancer.md) · [Bài 07](./operation-system/phase-0/networking/07-ngon-ngu-http.md) | `proxy_set_header Host`, ba dòng keepalive, CORS preflight |
+| **8** Setup SSL | [Bài 08 TLS](./operation-system/phase-0/networking/08-niem-phong-tls-https.md) | `fullchain.pem` vs `cert.pem`, SNI, alert cert 21 ngày |
+| **9** CI/CD basics | [Bài 10 SSH](./operation-system/phase-0/networking/10-vao-server-ssh.md) | SSH key cho CI, deploy key, không commit secret |
+| **12** Logging | [Bài 15 HTTP vận hành](./operation-system/phase-0/networking/15-http-khi-van-hanh.md) | `log_format` có `upstream_response_time` — **cấu hình trước khi cần** |
+| **13** Kubernetes | [Bài 16 Container & K8s](./operation-system/phase-0/networking/16-container-va-kubernetes.md) · [Bài 14 MTU](./operation-system/phase-0/networking/14-tcp-khi-scale.md) | `kubectl get endpoints`, MTU 1450 của overlay |
+| **15** Monitoring | [Bài 18 Debug](./operation-system/phase-0/networking/18-quy-trinh-debug-va-cong-cu.md) | Đo bằng bằng chứng, không đoán |
 
 > **Cách dùng hai bộ cùng nhau**: đọc bài networking **ngay trước** khi làm module tương ứng — không đọc trước cả bộ. Đúng tinh thần "học có mục đích" của tác giả: học vì sắp cần dùng, không học để dự trữ.
 

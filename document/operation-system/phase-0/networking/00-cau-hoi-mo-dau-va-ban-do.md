@@ -1,6 +1,6 @@
 # Bài 00 — Câu hỏi mở đầu và bản đồ toàn cảnh
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~50 phút
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~50 phút
 > **Bài trước**: — (bài đầu tiên) · **Bài tiếp**: [Bài 01 — Địa chỉ: IP và CIDR](./01-dia-chi-ip-va-cidr.md)
 >
 > **Bài này không có một dòng lệnh nào.** Đây là bộ khung để treo mọi kiến thức của 18 bài sau. Nhảy cóc qua bài này thì mọi thứ phía sau chỉ là một mớ thuật ngữ rời rạc.

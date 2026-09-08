@@ -1,6 +1,6 @@
 # Bài 05 — Số phòng: port, socket và bind address
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~90 phút (đọc 45 + lab 45)
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~90 phút (đọc 45 + lab 45)
 > **Bài trước**: [Bài 04 — Danh bạ: DNS](./04-danh-ba-dns.md) · **Bài tiếp**: [Bài 06 — Chuyển phát: TCP và UDP](./06-chuyen-phat-tcp-udp.md)
 >
 > **Lab**: 💻 chạy trọn trên máy bạn.

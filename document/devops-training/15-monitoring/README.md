@@ -62,8 +62,8 @@ Năm alert đáng có đầu tiên:
 
 ## Đọc trước nếu cần
 
-- [Bài 18 — Quy trình debug và bộ công cụ](../../operation-system/phase-0/networking-tu-zero/18-quy-trinh-debug-va-cong-cu.md) — mục 5: đưa ra bằng chứng thay vì cảm giác. Đây chính là tinh thần của monitoring
-- [Bài 08 — TLS](../../operation-system/phase-0/networking-tu-zero/08-niem-phong-tls-https.md) — vì sao alert cert phải đo từ bên ngoài, không tin `certbot.timer`
+- [Bài 18 — Quy trình debug và bộ công cụ](../../operation-system/phase-0/networking/18-quy-trinh-debug-va-cong-cu.md) — mục 5: đưa ra bằng chứng thay vì cảm giác. Đây chính là tinh thần của monitoring
+- [Bài 08 — TLS](../../operation-system/phase-0/networking/08-niem-phong-tls-https.md) — vì sao alert cert phải đo từ bên ngoài, không tin `certbot.timer`
 
 ---
 

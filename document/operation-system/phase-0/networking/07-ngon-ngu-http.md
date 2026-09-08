@@ -1,6 +1,6 @@
 # Bài 07 — Ngôn ngữ: HTTP
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~80 phút (đọc 45 + lab 35)
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~80 phút (đọc 45 + lab 35)
 > **Bài trước**: [Bài 06 — Chuyển phát: TCP và UDP](./06-chuyen-phat-tcp-udp.md) · **Bài tiếp**: [Bài 08 — Niêm phong: TLS/HTTPS](./08-niem-phong-tls-https.md)
 >
 > **Lab**: 💻 chạy trọn trên máy bạn.

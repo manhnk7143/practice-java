@@ -1,6 +1,6 @@
 # Bài 14 — TCP khi scale: hàng đợi, TIME_WAIT, MTU
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~2 tiếng
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~2 tiếng
 > **Bài trước**: [Bài 13 — Mạng trên cloud](./13-mang-tren-cloud.md) · **Bài tiếp**: [Bài 15 — HTTP khi vận hành](./15-http-khi-van-hanh.md)
 >
 > **Lab**: ⚙️ phần MTU cần máy thứ hai. Phần hàng đợi và TIME_WAIT chạy được trên máy bạn.

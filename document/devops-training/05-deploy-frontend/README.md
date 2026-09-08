@@ -45,8 +45,8 @@ Frontend chạy trên server, và **trình duyệt gọi được backend** — 
 
 ## Đọc trước nếu cần
 
-- [Bài 07 — HTTP](../../operation-system/phase-0/networking-tu-zero/07-ngon-ngu-http.md) — mục 4 CORS: vì sao `curl` không báo lỗi mà browser thì có
-- [Bài 05 — Port và bind](../../operation-system/phase-0/networking-tu-zero/05-so-phong-port-va-bind.md)
+- [Bài 07 — HTTP](../../operation-system/phase-0/networking/07-ngon-ngu-http.md) — mục 4 CORS: vì sao `curl` không báo lỗi mà browser thì có
+- [Bài 05 — Port và bind](../../operation-system/phase-0/networking/05-so-phong-port-va-bind.md)
 
 ---
 

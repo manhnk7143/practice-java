@@ -1,6 +1,6 @@
 # Bài 08 — Niêm phong: TLS và HTTPS
 
-> **Bộ tài liệu**: [Networking từ số 0](./README.md) · **Thời lượng**: ~90 phút (đọc 45 + lab 45)
+> **Bộ tài liệu**: [Networking document](./README.md) · **Thời lượng**: ~90 phút (đọc 45 + lab 45)
 > **Bài trước**: [Bài 07 — Ngôn ngữ: HTTP](./07-ngon-ngu-http.md) · **Bài tiếp**: [Bài 09 — Người gác cổng: firewall và conntrack](./09-nguoi-gac-cong-firewall.md)
 >
 > **Lab**: 💻 chạy trọn trên máy bạn.
