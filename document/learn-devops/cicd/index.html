@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI/CD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,500;0,700;1,500&family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#FCFBF8; --surface:#FFFFFF; --sunken:#F4F2EC;
+  --ink:#17191C; --ink-2:#5A6068; --ink-3:#8A9099;
+  --rule:#E4E1D9; --rule-2:#EFEDE6;
+  --accent:#0E4C92; --accent-soft:#E8EFF8; --flag:#C1272D;
+  --code-bg:#F4F2EC; --code-ink:#243B53;
+  --ok:#1E7A4C; --warn:#9A6414;
+  --shadow:0 1px 2px rgba(23,25,28,.05),0 8px 24px -12px rgba(23,25,28,.14);
+  --rail:290px; --toc:220px;
+  --f-head:"Bitter",Georgia,"Times New Roman",serif;
+  --f-body:"Be Vietnam Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#14161A; --surface:#191C21; --sunken:#0E1013;
+    --ink:#E8E6E1; --ink-2:#98A0A9; --ink-3:#6B737C;
+    --rule:#272B31; --rule-2:#1E2126;
+    --accent:#7FB0E0; --accent-soft:#17232F; --flag:#E8686E;
+    --code-bg:#0E1013; --code-ink:#BDD3EA;
+    --ok:#5CBE8B; --warn:#D2A24C;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#14161A; --surface:#191C21; --sunken:#0E1013;
+  --ink:#E8E6E1; --ink-2:#98A0A9; --ink-3:#6B737C;
+  --rule:#272B31; --rule-2:#1E2126;
+  --accent:#7FB0E0; --accent-soft:#17232F; --flag:#E8686E;
+  --code-bg:#0E1013; --code-ink:#BDD3EA;
+  --ok:#5CBE8B; --warn:#D2A24C;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--f-body);font-size:16px;line-height:1.7;
+  -webkit-font-smoothing:antialiased}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+
+/* ── airmail stripe: the one bold motif ───────────────── */
+.airmail{height:4px;background:repeating-linear-gradient(-45deg,
+  var(--accent) 0 9px, transparent 9px 18px, var(--flag) 18px 27px, transparent 27px 36px);
+  position:fixed;top:0;left:0;right:0;z-index:60}
+
+.app{display:grid;grid-template-columns:var(--rail) minmax(0,1fr) var(--toc);
+  min-height:100vh;padding-top:4px}
+
+/* ── rail ─────────────────────────────────────────────── */
+.rail{border-right:1px solid var(--rule);background:var(--surface);
+  position:sticky;top:4px;height:calc(100vh - 4px);display:flex;flex-direction:column}
+.brand{padding:18px 20px;border-bottom:1px solid var(--rule-2)}
+.brand h1{font-family:var(--f-head);font-size:17px;font-weight:700;margin:0;letter-spacing:-.01em;line-height:1.3}
+.searchbox{padding:12px 16px;border-bottom:1px solid var(--rule-2)}
+.searchbox input{width:100%;padding:8px 11px;font:inherit;font-size:13.5px;
+  background:var(--sunken);color:var(--ink);border:1px solid var(--rule);border-radius:7px}
+.searchbox input::placeholder{color:var(--ink-3)}
+.searchbox input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.navwrap{overflow-y:auto;flex:1;padding:10px 10px 28px}
+.grp{margin:14px 0 6px;padding:0 10px;display:flex;align-items:baseline;gap:7px}
+.grp b{font-family:var(--f-head);font-size:11px;font-weight:700;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--accent)}
+.grp span{font-size:11.5px;color:var(--ink-3)}
+a.item{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;
+  padding:7px 10px;border-radius:7px;text-decoration:none;color:var(--ink-2);
+  position:relative;font-size:13.5px;line-height:1.35}
+a.item:hover{background:var(--sunken);color:var(--ink)}
+a.item.on{background:var(--accent-soft);color:var(--ink);font-weight:500}
+a.item.on::before{content:"";position:absolute;left:-10px;top:4px;bottom:4px;width:3px;border-radius:2px;
+  background:repeating-linear-gradient(180deg,var(--accent) 0 5px,var(--flag) 5px 10px)}
+.num{font-family:var(--f-mono);font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+a.item.on .num{color:var(--accent)}
+.done{color:var(--ok);font-size:12px;font-weight:700}
+.lab{font-size:10px;opacity:.75}
+
+/* ── main ─────────────────────────────────────────────── */
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:4px;z-index:40;display:flex;align-items:center;gap:14px;
+  padding:10px 32px;background:var(--paper);
+  background:color-mix(in srgb,var(--paper) 88%,transparent);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+.crumb{font-size:12.5px;color:var(--ink-3);flex:1;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.crumb b{color:var(--ink-2);font-weight:500}
+.meter{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);
+  font-variant-numeric:tabular-nums}
+.bar{width:86px;height:5px;border-radius:3px;background:var(--rule);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .35s ease}
+.iconbtn{border:1px solid var(--rule);background:var(--surface);color:var(--ink-2);
+  width:32px;height:32px;border-radius:7px;cursor:pointer;font-size:14px;display:grid;place-items:center}
+.iconbtn:hover{color:var(--ink);border-color:var(--ink-3)}
+.iconbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.menu{display:none}
+
+article{padding:34px 32px 90px;max-width:76ch;width:100%;margin:0 auto}
+
+/* ── prose ────────────────────────────────────────────── */
+article h1{font-family:var(--f-head);font-size:30px;font-weight:700;line-height:1.22;
+  margin:0 0 18px;letter-spacing:-.015em;text-wrap:balance}
+article h2{font-family:var(--f-head);font-size:20px;font-weight:700;line-height:1.3;
+  margin:44px 0 12px;padding-top:14px;border-top:1px solid var(--rule-2);text-wrap:balance;scroll-margin-top:70px}
+article h3{font-family:var(--f-head);font-size:16.5px;font-weight:700;margin:28px 0 8px;scroll-margin-top:70px}
+article h4{font-size:14.5px;font-weight:600;margin:22px 0 6px;color:var(--ink-2)}
+article p{margin:0 0 14px}
+article a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--rule);
+  border-bottom-color:color-mix(in srgb,var(--accent) 32%,transparent)}
+article a:hover{border-bottom-color:var(--accent)}
+article strong{font-weight:600}
+article ul,article ol{margin:0 0 14px;padding-left:22px}
+article li{margin:4px 0}
+article li::marker{color:var(--ink-3)}
+article hr{border:0;border-top:1px solid var(--rule);margin:34px 0}
+
+article blockquote{margin:18px 0;padding:13px 16px;background:var(--sunken);
+  border-left:3px solid var(--accent);border-radius:0 7px 7px 0;color:var(--ink-2)}
+article blockquote > :last-child{margin-bottom:0}
+article blockquote strong{color:var(--ink)}
+article blockquote.warn{border-left-color:var(--flag);background:var(--sunken);
+  background:color-mix(in srgb,var(--flag) 7%,var(--sunken))}
+
+code{font-family:var(--f-mono);font-size:.855em;background:var(--code-bg);
+  color:var(--code-ink);padding:1.5px 5px;border-radius:4px;
+  border:1px solid var(--rule-2)}
+pre{background:var(--code-bg);border:1px solid var(--rule);border-radius:9px;
+  padding:14px 16px;overflow-x:auto;margin:0 0 16px}
+pre code{background:none;border:0;padding:0;font-size:12.6px;line-height:1.62;
+  color:var(--ink);white-space:pre;display:block}
+
+.tablewrap{overflow-x:auto;margin:0 0 18px;border:1px solid var(--rule);border-radius:9px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 13px;text-align:left;border-bottom:1px solid var(--rule-2);vertical-align:top}
+th{font-family:var(--f-head);font-weight:700;font-size:12.5px;background:var(--sunken);
+  white-space:nowrap;color:var(--ink)}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+
+details{margin:12px 0 16px;border:1px solid var(--rule);border-radius:9px;
+  background:var(--surface);overflow:hidden}
+details[open]{box-shadow:var(--shadow)}
+summary{cursor:pointer;padding:10px 15px;font-weight:600;font-size:14px;
+  list-style:none;color:var(--accent);user-select:none;display:flex;align-items:center;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"›";font-family:var(--f-mono);font-size:17px;transition:transform .18s ease;display:inline-block}
+details[open] summary::before{transform:rotate(90deg)}
+summary:hover{background:var(--sunken)}
+details > :not(summary){padding-left:15px;padding-right:15px}
+details > :last-child{margin-bottom:14px}
+
+/* task list */
+article li.task{list-style:none;margin-left:-22px;padding-left:26px;position:relative}
+article li.task input{position:absolute;left:0;top:6px;width:15px;height:15px;
+  accent-color:var(--accent);cursor:pointer;margin:0}
+article li.task.checked{color:var(--ink-3)}
+article li.task.checked > span{text-decoration:line-through;text-decoration-color:var(--ink-3)}
+
+/* ── pager ────────────────────────────────────────────── */
+.pager{display:flex;gap:12px;max-width:76ch;width:100%;margin:0 auto;padding:0 32px 60px}
+.pager a{flex:1;text-decoration:none;border:1px solid var(--rule);border-radius:10px;
+  padding:13px 16px;background:var(--surface);color:var(--ink);transition:border-color .15s}
+.pager a:hover{border-color:var(--accent)}
+.pager small{display:block;font-size:11px;color:var(--ink-3);text-transform:uppercase;
+  letter-spacing:.07em;margin-bottom:3px}
+.pager b{font-family:var(--f-head);font-size:14px;font-weight:500;line-height:1.35;display:block}
+.pager .nx{text-align:right}
+.pager > div{flex:1}
+
+/* ── toc ──────────────────────────────────────────────── */
+.toc{position:sticky;top:4px;height:calc(100vh - 4px);overflow-y:auto;
+  padding:64px 20px 40px;border-left:1px solid var(--rule)}
+.toc h6{font-family:var(--f-head);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink-3);margin:0 0 10px;font-weight:700}
+.toc a{display:block;font-size:12.5px;color:var(--ink-2);text-decoration:none;
+  padding:4px 0 4px 11px;border-left:2px solid var(--rule-2);line-height:1.4}
+.toc a:hover{color:var(--ink);border-left-color:var(--ink-3)}
+.toc a.on{color:var(--accent);border-left-color:var(--accent);font-weight:500}
+.toc a.h3{padding-left:22px;font-size:12px;color:var(--ink-3)}
+
+/* ── search results ───────────────────────────────────── */
+.hits{padding:6px 4px}
+.hit{display:block;text-decoration:none;padding:9px 11px;border-radius:7px;color:var(--ink-2)}
+.hit:hover{background:var(--sunken)}
+.hit b{display:block;font-size:12.5px;color:var(--ink);font-weight:500;margin-bottom:2px}
+.hit i{font-style:normal;font-size:11.5px;color:var(--ink-3);display:block;line-height:1.45}
+.hit mark{background:var(--accent-soft);
+  background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ink);
+  padding:0 1px;border-radius:2px}
+.empty{padding:22px 14px;color:var(--ink-3);font-size:13px;text-align:center}
+
+@media (max-width:1180px){
+  .app{grid-template-columns:var(--rail) minmax(0,1fr)}
+  .toc{display:none}
+}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}
+  .rail{position:fixed;left:0;top:4px;bottom:0;width:min(84vw,var(--rail));z-index:50;
+    transform:translateX(-101%);transition:transform .22s ease;box-shadow:var(--shadow)}
+  .rail.open{transform:none}
+  .menu{display:grid}
+  article,.pager{padding-left:20px;padding-right:20px}
+  .topbar{padding:10px 20px}
+  .scrim{position:fixed;inset:4px 0 0;background:rgba(0,0,0,.35);z-index:45;display:none}
+  .scrim.on{display:block}
+}
+</style>
+</head>
+<body>
+<div class="airmail" aria-hidden="true"></div>
+<div class="scrim" id="scrim"></div>
+<div class="app">
+  <aside class="rail" id="rail">
+    <div class="brand">
+      <h1>CI/CD</h1>
+    </div>
+    <div class="searchbox">
+      <input id="q" type="search" placeholder="Tìm trong 19 bài…  (/)" autocomplete="off" aria-label="Tìm kiếm">
+    </div>
+    <div class="navwrap" id="nav"></div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <button class="iconbtn menu" id="menu" aria-label="Mở mục lục">☰</button>
+      <div class="crumb" id="crumb"></div>
+      <div class="meter" title="Số mục checklist đã tick">
+        <span id="pct">0%</span><span class="bar"><i id="barfill"></i></span>
+      </div>
+      <button class="iconbtn" id="theme" aria-label="Đổi giao diện sáng/tối">◐</button>
+    </div>
+    <article id="doc"></article>
+    <nav class="pager" id="pager"></nav>
+  </main>
+
+  <aside class="toc"><h6>Trong bài này</h6><nav id="toc"></nav></aside>
+</div>
+
+<script type="application/json" id="payload">{"docs": {"readme": {"file": "README.md", "title": "CI/CD", "short": "CI/CD", "time": "", "lab": "", "md": "# CI/CD\n\n> **5 bài · ~4 tiếng** · Định dạng **nhanh**: kết quả đứng đầu bài, lab là thân bài.\n> Phục vụ [devops-training](../devops-training/) module **09** và **14**.\n\n---\n\n## Bộ này để làm gì\n\nSau [module 04](../devops-training/04-deploy-backend/), bro deploy bằng tay: build → `scp` → `ssh` → restart. Mỗi lần sửa một dòng code là lặp lại toàn bộ.\n\nBộ này biến chuỗi đó thành **một lần `git push`** — và quan trọng hơn, cho bro **quay về bản cũ trong 14 giây** khi bản mới hỏng.\n\n---\n\n## Các bài\n\n| # | Bài | Kết quả sau 30–40 phút |\n|---|---|---|\n| 00 | [Pipeline đầu tiên](./00-pipeline-dau-tien.md) | Push code → job chạy xanh, tải được jar do máy GitHub build |\n| 01 | [Chuyện gì vừa xảy ra](./01-chuyen-gi-vua-xay-ra.md) | Đọc được bất kỳ file CI nào · pipeline 2 stage |\n| 02 | [Secret và quyền](./02-secret-va-quyen.md) | Pipeline SSH vào server mà repo không có credential nào |\n| 03 | [Deploy tự động](./03-deploy-tu-dong.md) | Push `dev` → site đổi · **đo được** downtime |\n| 04 | [Rollback và chiến lược](./04-rollback-va-chien-luoc.md) | Deploy bản hỏng rồi quay về bản cũ trong 14 giây |\n\n---\n\n## Ba thứ đáng nhớ nhất\n\n**Viết script trước, bọc CI sau.** CI chỉ là cái máy gõ hộ những lệnh bro đã biết. Script chạy tay được khi CI hỏng, và debug nhanh hơn nhiều.\n\n**`latest` giết rollback.** Nếu bản cũ và bản mới cùng tên thì không có gì để quay về. Tag theo commit SHA.\n\n**Có script rollback ≠ có khả năng rollback.** Chưa test thì mới chỉ là giả định — và lúc cần dùng là lúc đang hoảng.\n\n---\n\n## Chuẩn bị\n\n- Repo Spring Boot trên GitHub hoặc GitLab\n- Server đã xong [module 02–08](../devops-training/) — có app chạy, có domain, có HTTPS\n- SSH key riêng cho CI (bài 02 hướng dẫn tạo)\n\nVí dụ dùng **GitHub Actions**; mỗi bài có ghi chú cú pháp GitLab CI tương đương.\n\n---\n\n⬅️ [Học DevOps](../README.md)\n"}, "00": {"file": "00-pipeline-dau-tien.md", "title": "Bài 00 — Pipeline đầu tiên", "short": "Pipeline đầu tiên", "time": "~30 phút", "lab": "", "md": "# Bài 00 — Pipeline đầu tiên\n\n> **Bộ**: [CI/CD](./README.md) · **Thời lượng**: ~30 phút · **Bài tiếp**: [01 — Chuyện gì vừa xảy ra](./01-chuyen-gi-vua-xay-ra.md)\n\n---\n\n## 🎯 Kết quả sau 30 phút\n\nBro push một commit lên GitHub. Vài giây sau, trên tab **Actions** xuất hiện một job đang chạy, rồi chuyển xanh:\n\n```\n✓ build          1m 24s\n  ✓ Checkout\n  ✓ Set up JDK 17\n  ✓ Build with Maven\n  ✓ Upload artifact          app.jar  38.2 MB\n```\n\nVà bro tải được file `app.jar` đó về từ trang Actions — cái jar này được build bởi **máy của GitHub**, không phải máy bro.\n\n---\n\n## 🔨 Làm cho nó chạy\n\n### Bước 1 — Tạo file workflow\n\nTrong repo Spring Boot của bro, tạo `.github/workflows/build.yml`:\n\n```yaml\nname: build\n\non:\n  push:\n    branches: [ main, dev ]\n  pull_request:\n\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n\n      - name: Set up JDK 17\n        uses: actions/setup-java@v4\n        with:\n          java-version: '17'\n          distribution: 'temurin'\n          cache: maven          # ← nhớ dòng này, xem Bẫy #1\n\n      - name: Build with Maven\n        run: mvn -B package --file pom.xml\n\n      - name: Upload artifact\n        uses: actions/upload-artifact@v4\n        with:\n          name: app-jar\n          path: target/*.jar\n```\n\n### Bước 2 — Push và xem\n\n```bash\ngit add .github/workflows/build.yml\ngit commit -m \"ci: pipeline đầu tiên\"\ngit push\n```\n\nMở repo trên GitHub → tab **Actions**. Job đang chạy.\n\n### Bước 3 — Cố tình làm nó đỏ\n\nSửa một file Java cho lỗi cú pháp, push lên. Job chuyển đỏ, và log chỉ đúng dòng lỗi.\n\n**Đây mới là điểm chính của bài**: từ giờ, code hỏng bị chặn **trước khi** ai đó pull về.\n\n> **Dùng GitLab?** File là `.gitlab-ci.yml` ở gốc repo, cú pháp khác nhưng khái niệm y hệt:\n> ```yaml\n> build:\n>   image: maven:3.9-eclipse-temurin-17\n>   script: mvn -B package\n>   artifacts:\n>     paths: [ target/*.jar ]\n> ```\n\n---\n\n## 🔍 Chuyện gì vừa xảy ra\n\nBro vừa nói với GitHub: *\"mỗi khi có push lên `main` hoặc `dev`, hãy thuê một máy Ubuntu sạch, cài JDK 17, chạy `mvn package`, rồi giữ lại file jar.\"*\n\nBa điều đáng chú ý:\n\n**Máy đó hoàn toàn sạch.** Không có `~/.m2` của bro, không có biến môi trường của bro, không có \"à cái đó máy tao có sẵn\". Nếu build chạy được ở đó thì nó chạy được ở mọi nơi — đây là giá trị lớn nhất của CI, lớn hơn cả việc tự động.\n\n**`mvn package` là lệnh bro vẫn gõ tay.** CI không phát minh gì mới, nó chỉ gõ hộ. Nhớ nguyên tắc từ [devops-training module 09](../devops-training/09-cicd-co-ban/): *viết script trước, bọc CI sau*.\n\n**Artifact là kết quả bất biến.** File jar đó gắn với đúng một commit. Bài 04 sẽ dùng tính chất này để rollback.\n\n---\n\n## ⚠️ Bẫy\n\n> **1. Quên `cache: maven` → build 5 phút thay vì 1 phút.**\n> Máy sạch nghĩa là `~/.m2` trống, Maven tải lại **toàn bộ** dependency mỗi lần. Dòng cache đó bảo GitHub giữ lại giữa các lần chạy.\n\n> **2. `mvn package` không có `-B`.**\n> Thiếu nó Maven in ra progress bar dạng animation, làm log CI đầy ký tự rác. `-B` = batch mode.\n\n> **3. Pipeline xanh nhưng test không chạy.**\n> `mvn package` có chạy test — trừ khi ai đó đã thêm `-DskipTests` vào `pom.xml` hoặc CI. Kiểm tra log xem có dòng `Tests run:` không. Pipeline xanh mà không chạy test là **tệ hơn** không có pipeline, vì nó cho cảm giác an toàn giả.\n\n> **4. Bật CI trên repo private mà không để ý phút miễn phí.**\n> GitHub Actions miễn phí cho repo public, repo private có hạn mức. Build Java tốn phút nhanh hơn Node.js.\n\n---\n\n## ✅ Tự kiểm tra\n\n**1.** Vì sao \"máy CI hoàn toàn sạch\" lại là giá trị lớn nhất, lớn hơn cả việc tự động hoá?\n\n<details>\n<summary>Đáp án<\/summary>\n\nVì nó giết chết câu *\"chạy được trên máy tao\"*.\n\nMáy bro có JDK cài từ 2 năm trước, có `~/.m2` tích luỹ hàng trăm thư viện, có biến môi trường bro quên mất là mình đã set. Build chạy được ở đó **không chứng minh** được gì.\n\nMáy CI dựng lại từ đầu mỗi lần. Nó chạy được nghĩa là **mọi thứ cần thiết đều đã nằm trong repo** — đúng nguyên tắc của [12-Factor](https://12factor.net/).\n\nTự động hoá là lợi ích đi kèm; **tính tái lập** mới là thứ chính.\n<\/details>\n\n**2.** Bro thêm một dependency vào `pom.xml`, build local chạy ngon, nhưng CI đỏ. Nghi gì đầu tiên?\n\n<details>\n<summary>Đáp án<\/summary>\n\n**Dependency đó có ở `~/.m2` của bro nhưng không tải được trên CI.** Vài khả năng:\n\n- Thư viện nội bộ công ty, nằm ở private registry mà CI chưa có credential\n- Bro từng `mvn install` một module local, nên máy bro có mà nơi khác không\n- Repository khai trong `~/.m2/settings.xml` của bro, không khai trong `pom.xml`\n\nĐây chính là loại lỗi mà CI sinh ra để bắt. Nếu không có CI, nó sẽ nổ ở máy đồng nghiệp hoặc trên production.\n<\/details>\n\n**3.** Pipeline xanh. Điều đó có nghĩa là code chạy đúng không?\n\n<details>\n<summary>Đáp án<\/summary>\n\n**Không.** Nó chỉ nghĩa là: code **biên dịch được**, và **những test đã viết** đều pass.\n\nNếu bro không viết test nào, pipeline xanh chỉ chứng minh code compile. Nếu ai đó thêm `-DskipTests`, nó còn không chứng minh được điều đó.\n\nKiểm tra bằng cách tìm dòng `Tests run: N` trong log. `N = 0` là dấu hiệu xấu.\n<\/details>\n\n**4.** Vì sao artifact được gắn với một commit cụ thể lại quan trọng cho việc rollback?\n\n<details>\n<summary>Đáp án<\/summary>\n\nVì rollback nghĩa là **quay về một thứ đã tồn tại**, không phải build lại.\n\nBuild lại từ commit cũ có thể ra kết quả khác — dependency đã cập nhật, base image đã đổi, thư viện bị xoá khỏi registry. Artifact đã build xong là **bất biến**: nó đúng là thứ đã từng chạy được.\n\nBài 04 khai thác trực tiếp điều này.\n<\/details>\n\n---\n\n⬅️ [Mục lục](./README.md) · [Bài 01 — Chuyện gì vừa xảy ra](./01-chuyen-gi-vua-xay-ra.md) ➡️\n"}, "01": {"file": "01-chuyen-gi-vua-xay-ra.md", "title": "Bài 01 — Chuyện gì vừa xảy ra", "short": "Chuyện gì vừa xảy ra", "time": "~30 phút", "lab": "", "md": "# Bài 01 — Chuyện gì vừa xảy ra\n\n> **Bộ**: [CI/CD](./README.md) · **Thời lượng**: ~30 phút · **Bài trước**: [00](./00-pipeline-dau-tien.md) · **Bài tiếp**: [02 — Secret và quyền](./02-secret-va-quyen.md)\n\n---\n\n## 🎯 Kết quả sau 30 phút\n\nBro đọc được **bất kỳ** file CI nào — của mình, của đồng nghiệp, của dự án open source — và chỉ ra ngay: cái gì chạy ở đâu, cái gì chạy song song, cái gì chờ cái gì.\n\nVà pipeline của bro có **2 stage**, với test chạy song song build:\n\n```\npush\n ├─ test   ▶ 45s  ✓\n └─ build  ▶ 1m10s ✓  → app.jar\n```\n\n---\n\n## 🔨 Làm cho nó chạy\n\nSửa `.github/workflows/build.yml` thành:\n\n```yaml\nname: build\n\non:\n  push:\n    branches: [ main, dev ]\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-java@v4\n        with: { java-version: '17', distribution: 'temurin', cache: maven }\n      - run: mvn -B test\n\n  build:\n    runs-on: ubuntu-latest\n    needs: test                      # ← chỉ build khi test đã pass\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-java@v4\n        with: { java-version: '17', distribution: 'temurin', cache: maven }\n      - run: mvn -B package -DskipTests    # test chạy ở job trên rồi\n      - uses: actions/upload-artifact@v4\n        with: { name: app-jar, path: target/*.jar }\n```\n\nPush lên. Giờ tab Actions hiện **hai ô** thay vì một, nối bằng mũi tên.\n\n**Thử bỏ dòng `needs: test`** rồi push lại — hai job chạy **song song**. Thêm vào — chúng chạy **tuần tự**.\n\n---\n\n## 🔍 Chuyện gì vừa xảy ra\n\nBốn khái niệm, chỉ cần nhớ đúng bốn cái này là đọc được mọi file CI:\n\n| Khái niệm | Là gì | Trong file trên |\n|---|---|---|\n| **Trigger** | Cái gì kích hoạt pipeline | `on: push` |\n| **Job** | Một đơn vị chạy trên **một máy riêng** | `test` và `build` |\n| **Step** | Một lệnh trong job, chạy tuần tự | `- run: mvn -B test` |\n| **Artifact** | File được giữ lại sau khi máy bị huỷ | `app.jar` |\n\n**Điểm quan trọng nhất mà nhiều người hiểu sai**: mỗi job chạy trên **một máy hoàn toàn khác nhau**.\n\n```\njob: test              job: build\n┌──────────────┐       ┌──────────────┐\n│ máy ảo A     │       │ máy ảo B     │   ← KHÁC MÁY\n│ checkout     │       │ checkout     │   ← phải checkout LẠI\n│ mvn test     │       │ mvn package  │\n└──────────────┘       └──────────────┘\n   bị huỷ                 bị huỷ\n```\n\nNên `build` phải `checkout` lại từ đầu — nó **không thấy** gì từ job `test`. Muốn truyền dữ liệu giữa job thì phải qua **artifact**.\n\n**`needs:` là thứ duy nhất tạo ra thứ tự.** Không có nó, mọi job chạy song song.\n\n**Runner** là cái máy ảo đó. `runs-on: ubuntu-latest` = \"cho tôi mượn máy Ubuntu của GitHub\". Công ty thường tự dựng runner riêng để build nhanh hơn và truy cập được mạng nội bộ.\n\n---\n\n## ⚠️ Bẫy\n\n> **1. Tưởng job sau thấy được file của job trước.**\n> Bẫy phổ biến nhất. `build` không thấy `target/` mà `test` tạo ra. Muốn truyền thì `upload-artifact` ở job này, `download-artifact` ở job kia.\n\n> **2. Chạy test hai lần.**\n> Trong file trên, `build` dùng `-DskipTests` vì test đã chạy ở job riêng. Quên cờ đó là pipeline dài gấp đôi mà chẳng thêm gì.\n\n> **3. Nhồi tất cả vào một job cho gọn.**\n> Nghe hợp lý, nhưng khi pipeline đỏ bro không biết nó đỏ ở khâu nào nếu không đọc hết log. Tách job = tách nguyên nhân.\n\n> **4. Pipeline dài quá 10 phút.**\n> Vượt ngưỡng đó là người ta bắt đầu push rồi bỏ đi làm việc khác, không chờ kết quả — và CI mất tác dụng. Cache dependency, chạy song song, tách test chậm ra pipeline riêng.\n\n---\n\n## ✅ Tự kiểm tra\n\n**1.** Job `test` tạo file `target/report.html`. Job `build` có đọc được file đó không?\n\n<details>\n<summary>Đáp án<\/summary>\n\n**Không.** Hai job chạy trên hai máy ảo hoàn toàn khác nhau, và máy của `test` bị huỷ sau khi xong.\n\nMuốn truyền: `upload-artifact` ở job `test`, `download-artifact` ở job `build`.\n\nĐây là bẫy số một với người mới dùng CI, vì trên máy local mọi thứ dùng chung một filesystem nên trực giác đi ngược lại.\n<\/details>\n\n**2.** Bỏ `needs: test` đi thì chuyện gì xảy ra?\n\n<details>\n<summary>Đáp án<\/summary>\n\nHai job chạy **song song**. Pipeline nhanh hơn, nhưng `build` vẫn chạy kể cả khi `test` fail — và bro có thể sinh ra một artifact từ code hỏng.\n\n`needs:` là **thứ duy nhất** tạo ra thứ tự trong pipeline. Không khai thì mọi job độc lập.\n\nKhi nào nên bỏ: khi hai job thật sự không liên quan, ví dụ `lint` và `test` — cả hai đều chỉ kiểm tra, không sinh artifact.\n<\/details>\n\n**3.** Pipeline của bro mất 14 phút. Vì sao đó là vấn đề nghiêm trọng hơn \"hơi chậm\"?\n\n<details>\n<summary>Đáp án<\/summary>\n\nVì **người ta ngừng chờ**. Push xong rồi chuyển sang việc khác, quên mất kết quả. Đến khi phát hiện đỏ thì đã có 3 commit chồng lên, không biết cái nào gây lỗi.\n\nCI chỉ có tác dụng khi vòng phản hồi đủ ngắn để người ta **đứng đợi** — thực tế là dưới 10 phút, lý tưởng là dưới 5.\n\nCách rút: cache dependency, chạy job song song, tách test chậm (integration, e2e) sang pipeline chạy theo lịch thay vì mỗi push.\n<\/details>\n\n**4.** Vì sao nên tách `test` và `build` thành hai job thay vì hai step trong cùng một job?\n\n<details>\n<summary>Đáp án<\/summary>\n\nHai lý do:\n\n1. **Chẩn đoán nhanh** — nhìn tab Actions là thấy ô nào đỏ, không phải mở log đọc.\n2. **Chạy song song được** khi bỏ `needs:` — hoặc chạy nhiều biến thể cùng lúc (test trên JDK 17 và 21).\n\nĐánh đổi: mỗi job phải `checkout` và cài JDK lại, tốn thêm ~20 giây. Với pipeline nhỏ thì gộp cũng được; khi bắt đầu có nhiều loại kiểm tra thì tách.\n<\/details>\n\n---\n\n⬅️ [Bài 00](./00-pipeline-dau-tien.md) · [Mục lục](./README.md) · [Bài 02 — Secret và quyền](./02-secret-va-quyen.md) ➡️\n"}, "02": {"file": "02-secret-va-quyen.md", "title": "Bài 02 — Secret và quyền", "short": "Secret và quyền", "time": "~30 phút", "lab": "", "md": "# Bài 02 — Secret và quyền\n\n> **Bộ**: [CI/CD](./README.md) · **Thời lượng**: ~30 phút · **Bài trước**: [01](./01-chuyen-gi-vua-xay-ra.md) · **Bài tiếp**: [03 — Deploy tự động](./03-deploy-tu-dong.md)\n\n---\n\n## 🎯 Kết quả sau 30 phút\n\nPipeline SSH được vào server của bro và chạy lệnh ở đó — mà trong repo **không có một dòng credential nào**.\n\n```\n✓ deploy   ▶ 12s\n  ✓ Setup SSH key\n  ✓ Run on server\n      Linux srv-01 5.15.0 x86_64\n      app.jar  38.2 MB\n```\n\nVà nếu ai đó cố `echo` secret ra log, họ chỉ thấy `***`.\n\n---\n\n## 🔨 Làm cho nó chạy\n\n### Bước 1 — Tạo key riêng cho CI\n\n**Không dùng key cá nhân của bro.** Tạo một cặp riêng, chỉ để deploy:\n\n```bash\nssh-keygen -t ed25519 -f ~/.ssh/ci_deploy -C \"ci@github\" -N \"\"\n```\n\nĐẩy public key lên server, vào **user deploy** — không phải root:\n\n```bash\nssh-copy-id -i ~/.ssh/ci_deploy.pub deploy@<server>\n```\n\n### Bước 2 — Cất private key vào GitHub\n\nRepo → **Settings → Secrets and variables → Actions → New repository secret**\n\n| Tên | Giá trị |\n|---|---|\n| `SSH_PRIVATE_KEY` | nội dung file `~/.ssh/ci_deploy` (cả `-----BEGIN...` và `-----END...`) |\n| `SSH_HOST` | IP hoặc domain server |\n| `SSH_USER` | `deploy` |\n\n### Bước 3 — Dùng trong workflow\n\n```yaml\n  deploy:\n    runs-on: ubuntu-latest\n    needs: build\n    steps:\n      - name: Setup SSH key\n        run: |\n          mkdir -p ~/.ssh\n          echo \"${{ secrets.SSH_PRIVATE_KEY }}\" > ~/.ssh/id_ed25519\n          chmod 600 ~/.ssh/id_ed25519\n          ssh-keyscan -H \"${{ secrets.SSH_HOST }}\" >> ~/.ssh/known_hosts\n\n      - name: Run on server\n        run: |\n          ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \\\n            'uname -a && ls -lh /opt/myapp/'\n```\n\n### Bước 4 — Thử làm lộ secret\n\nThêm một step `run: echo \"${{ secrets.SSH_HOST }}\"` rồi push. Nhìn log:\n\n```\n***\n```\n\nGitHub tự che. **Nhưng đừng tin vào đó** — xem Bẫy #2.\n\n---\n\n## 🔍 Chuyện gì vừa xảy ra\n\n**Secret được tiêm vào lúc chạy, không nằm trong repo.** Runner nhận giá trị qua biến môi trường, dùng xong máy bị huỷ.\n\n**Nguyên tắc quyền tối thiểu.** Key `ci_deploy` chỉ vào được **một** user trên **một** server, làm được **một** việc. So với key cá nhân của bro — thứ mở được mọi server bro có quyền. Server bị chiếm thì thiệt hại giới hạn ở đúng chỗ đó.\n\n**`ssh-keyscan` không phải thủ tục thừa.** Không có nó, SSH sẽ hỏi *\"máy lạ, có tin không?\"* và pipeline treo mãi. Nhưng nó cũng có nghĩa là bro **tin bất kỳ máy nào** trả lời ở IP đó — chấp nhận được với server của mình, không chấp nhận được với môi trường nhạy cảm (lúc đó phải ghim fingerprint cụ thể).\n\n**Ba mức nơi cất secret**, chọn theo phạm vi:\n\n| Mức | Phạm vi | Dùng khi |\n|---|---|---|\n| Repository secret | Một repo | Mặc định |\n| Environment secret | Một môi trường (`prod`, `staging`) | Cần **duyệt tay** trước khi dùng |\n| Organization secret | Nhiều repo | Token dùng chung, ví dụ registry |\n\n---\n\n## ⚠️ Bẫy\n\n> **1. Dùng key SSH cá nhân cho CI.**\n> Repo bị lộ hoặc runner bị chiếm là kẻ tấn công vào được **mọi server** bro có quyền. Luôn tạo key riêng, gắn với user riêng, quyền tối thiểu.\n\n> **2. Tin rằng GitHub sẽ che mọi secret.**\n> Nó chỉ che khi chuỗi khớp **chính xác**. Nếu bro `base64` nó, cắt một nửa, hay in ra dạng JSON có escape — nó hiện nguyên. **Đừng bao giờ cố in secret ra để debug.**\n\n> **3. Secret trong log của lệnh, không phải trong `echo`.**\n> `curl -H \"Authorization: Bearer $TOKEN\" -v` sẽ in header ra stderr. `mvn -X` in cả settings. Cẩn thận với các cờ verbose.\n\n> **4. Key không hết hạn, không ai nhớ nó tồn tại.**\n> Ghi lại: key nào, cho repo nào, vào server nào, tạo ngày nào. Đặt lịch xoay 6–12 tháng. Nhân viên nghỉ việc mà key CI vẫn sống là lỗ hổng phổ biến.\n\n> **5. `secrets` không có trong pull request từ fork.**\n> GitHub cố tình không cấp — nếu không, ai cũng mở được PR để in secret của bro. Nên job deploy phải giới hạn ở nhánh của chính repo.\n\n---\n\n## ✅ Tự kiểm tra\n\n**1.** Vì sao không dùng key SSH cá nhân cho CI, dù nó chạy được?\n\n<details>\n<summary>Đáp án<\/summary>\n\n**Phạm vi thiệt hại.** Key cá nhân mở được mọi server bro có quyền. Runner bị chiếm hoặc secret bị lộ là mất tất cả cùng lúc.\n\nKey riêng cho CI: một user, một server, một việc. Bị lộ thì thu hồi đúng nó, không ảnh hưởng gì khác — và biết chính xác cái gì đã bị ảnh hưởng.\n\nĐây là nguyên tắc **least privilege**, áp dụng được cho mọi credential chứ không riêng SSH.\n<\/details>\n\n**2.** Bro thêm `run: echo $TOKEN | base64` để debug. GitHub có che không?\n\n<details>\n<summary>Đáp án<\/summary>\n\n**Không.** GitHub che bằng cách so khớp chuỗi **chính xác** với giá trị secret. `base64` tạo ra một chuỗi hoàn toàn khác nên nó in nguyên ra log.\n\nTương tự với: cắt một phần chuỗi, đổi hoa thường, in dạng JSON có escape ký tự.\n\nKết luận: **cơ chế che là lưới an toàn cuối cùng, không phải chỗ dựa.** Đừng bao giờ cố in secret ra để debug — thay vào đó in độ dài (`${#TOKEN}`) hoặc 4 ký tự đầu.\n<\/details>\n\n**3.** Khi nào dùng environment secret thay vì repository secret?\n\n<details>\n<summary>Đáp án<\/summary>\n\nKhi cần **duyệt tay trước khi deploy**, hoặc khi các môi trường dùng credential khác nhau.\n\nEnvironment secret gắn với một môi trường (`production`), và môi trường có thể cấu hình *required reviewers* — pipeline dừng chờ người bấm nút mới chạy tiếp và mới truy cập được secret.\n\nĐó là cách cài yêu cầu *\"nhánh `main` deploy thủ công\"* của [devops-training module 09](../devops-training/09-cicd-co-ban/) mà không phải viết logic thủ công.\n<\/details>\n\n**4.** `ssh-keyscan` làm gì, và nó đánh đổi cái gì?\n\n<details>\n<summary>Đáp án<\/summary>\n\nNó lấy host key của server rồi ghi vào `known_hosts`, để SSH không hỏi *\"máy lạ, có tin không?\"* — nếu không hỏi thì pipeline sẽ treo mãi vì không ai trả lời.\n\n**Đánh đổi**: bro đang tin **bất kỳ máy nào** đang trả lời ở IP đó tại thời điểm chạy. Nếu có ai chen giữa (MITM) thì bro tin nhầm.\n\nChấp nhận được với server của mình. Với môi trường nhạy cảm thì nên **ghim fingerprint cụ thể** vào secret, thay vì scan mỗi lần.\n<\/details>\n\n---\n\n⬅️ [Bài 01](./01-chuyen-gi-vua-xay-ra.md) · [Mục lục](./README.md) · [Bài 03 — Deploy tự động](./03-deploy-tu-dong.md) ➡️\n"}, "03": {"file": "03-deploy-tu-dong.md", "title": "Bài 03 — Deploy tự động", "short": "Deploy tự động", "time": "~40 phút", "lab": "", "md": "# Bài 03 — Deploy tự động\n\n> **Bộ**: [CI/CD](./README.md) · **Thời lượng**: ~40 phút · **Bài trước**: [02](./02-secret-va-quyen.md) · **Bài tiếp**: [04 — Rollback và chiến lược](./04-rollback-va-chien-luoc.md)\n\n---\n\n## 🎯 Kết quả sau 40 phút\n\nBro sửa một dòng code, push lên nhánh `dev`. Đi pha cà phê. Quay lại, site đã chạy bản mới.\n\nVà bro **đo được** deploy đó làm rơi bao nhiêu request:\n\n```\nĐang đo... push lúc 14:22:31\n14:22:58  200 200 200 200 200\n14:23:04  200 200 000 000 200      ← 2 request rơi\n14:23:11  200 200 200 200 200\n\nDowntime: ~3 giây · 2/847 request lỗi (0.24%)\n```\n\nCon số đó là điểm xuất phát. Bài này sẽ kéo nó xuống 0.\n\n---\n\n## 🔨 Làm cho nó chạy\n\n### Bước 1 — Viết script deploy trước\n\n**Đừng viết logic deploy trong file CI.** Viết `deploy.sh` trên server, CI chỉ gọi nó:\n\n```bash\n#!/usr/bin/env bash\nset -euo pipefail          # ← lỗi là dừng, biến chưa set là dừng\n\nAPP=/opt/myapp\nNEW=$APP/releases/$(date +%Y%m%d-%H%M%S)\n\nmkdir -p \"$NEW\"\nmv /tmp/app.jar \"$NEW/app.jar\"        # jar do CI vừa upload lên\n\nln -sfn \"$NEW\" \"$APP/current\"          # đổi symlink — thao tác NHANH\nsudo systemctl restart myapp\n\n# giữ 5 bản gần nhất, xoá phần còn lại\nls -1dt \"$APP\"/releases/* | tail -n +6 | xargs -r rm -rf\n```\n\nChạy tay một lần cho chắc, rồi mới bọc CI.\n\n### Bước 2 — CI gọi script\n\n```yaml\n  deploy:\n    runs-on: ubuntu-latest\n    needs: build\n    if: github.ref == 'refs/heads/dev'      # ← chỉ nhánh dev\n    steps:\n      - uses: actions/download-artifact@v4\n        with: { name: app-jar, path: . }\n\n      - name: Setup SSH\n        run: |\n          mkdir -p ~/.ssh\n          echo \"${{ secrets.SSH_PRIVATE_KEY }}\" > ~/.ssh/id_ed25519\n          chmod 600 ~/.ssh/id_ed25519\n          ssh-keyscan -H \"${{ secrets.SSH_HOST }}\" >> ~/.ssh/known_hosts\n\n      - name: Ship jar\n        run: scp *.jar ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/tmp/app.jar\n\n      - name: Deploy\n        run: ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} '/opt/myapp/deploy.sh'\n```\n\n### Bước 3 — Đo downtime\n\nMở terminal khác **trước khi** push, chạy:\n\n```bash\nwhile true; do\n  printf \"%s \" \"$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 https://<domain>/actuator/health)\"\n  sleep 0.5\ndone\n```\n\nPush lên `dev`, nhìn số `000` hoặc `502` xuất hiện. Đó là downtime của bro.\n\n### Bước 4 — Kéo downtime xuống\n\nBa thứ phải có cùng lúc:\n\n| Việc | Ở đâu |\n|---|---|\n| App tắt êm — nhận SIGTERM thì xử nốt request đang chạy rồi mới thoát | `application.yml`: `server.shutdown: graceful` |\n| systemd đợi đủ lâu | Unit file: `TimeoutStopSec=45` |\n| Nginx thử backend khác khi cái này đang tắt | Xem [networking Bài 12](../networking/12-chia-tai-load-balancer.md) |\n\nĐo lại. Với một instance, downtime tối thiểu là **thời gian JVM khởi động** — thường 5–15 giây. Muốn về 0 thật thì cần **hai instance**, và đó là lý do [module 11 (Swarm)](../devops-training/11-deploy-bang-swarm/) tồn tại.\n\n---\n\n## 🔍 Chuyện gì vừa xảy ra\n\n**Script trước, CI sau** — nguyên tắc từ [devops-training module 09](../devops-training/09-cicd-co-ban/). Lợi ích: script chạy tay được khi CI hỏng, và bro debug được mà không phải push 10 lần chờ pipeline.\n\n**Symlink là mẹo cũ mà vẫn tốt nhất.** Mọi thứ nặng (upload, giải nén) làm vào thư mục mới; việc chuyển sang bản mới chỉ là đổi một symlink — mất vài mili giây. Rollback cũng chỉ là trỏ symlink về thư mục cũ.\n\n**`if: github.ref` là cách phân biệt môi trường.** `dev` tự động, `main` thì thêm `environment: production` để bắt duyệt tay ([bài 02](./02-secret-va-quyen.md)).\n\n**Downtime không tự biến mất.** Nó là kết quả của ba thứ khớp nhau: app tắt êm, process manager đợi đủ, và có ai đó nhận traffic trong lúc chờ. Thiếu một là còn rơi request.\n\n---\n\n## ⚠️ Bẫy\n\n> **1. `deploy.sh` không có `set -euo pipefail`.**\n> Một lệnh fail giữa chừng nhưng script chạy tiếp và **báo thành công**. Bro tưởng deploy xong, thực ra app vẫn đang chạy bản cũ.\n\n> **2. Restart trước khi jar mới nằm đúng chỗ.**\n> Thứ tự trong script rất quan trọng: chuẩn bị xong hết → đổi symlink → mới restart.\n\n> **3. Không giới hạn số bản cũ.**\n> Mỗi bản là một jar ~40MB. Deploy 3 lần/ngày là 4GB/tháng, đầy disk lúc nào không biết. Dòng `ls -1dt | tail -n +6 | xargs rm -rf` xử lý việc đó.\n\n> **4. Deploy xong không kiểm tra app có sống không.**\n> Script nên kết thúc bằng vòng chờ health check, fail nếu app không lên. Không có bước này thì pipeline xanh trong khi site đang 502.\n\n> **5. Chạy migration database trong deploy script mà không nghĩ.**\n> Migration là thứ **khó rollback nhất**. Bài 04 nói kỹ.\n\n---\n\n## ✅ Tự kiểm tra\n\n**1.** Vì sao viết `deploy.sh` trên server rồi mới bọc CI, thay vì viết thẳng các lệnh vào file YAML?\n\n<details>\n<summary>Đáp án<\/summary>\n\nBa lý do:\n\n1. **Debug được.** Sửa script rồi chạy tay ngay, thay vì push → chờ pipeline 3 phút → xem log → lặp lại.\n2. **Chạy tay được khi CI hỏng.** GitHub down, runner hết quota — bro vẫn deploy được.\n3. **CI trở nên đơn giản** và dễ thay. Đổi từ GitHub Actions sang GitLab CI chỉ là viết lại phần gọi, không phải viết lại logic deploy.\n\nĐây là nguyên tắc của tác giả: *CI chỉ là cái máy gõ hộ những lệnh bro đã biết.*\n<\/details>\n\n**2.** Vì sao dùng symlink thay vì ghi đè trực tiếp lên jar cũ?\n\n<details>\n<summary>Đáp án<\/summary>\n\nVì nó tách **việc chậm** khỏi **việc chuyển đổi**.\n\nUpload 40MB và giải nén mất vài giây — làm vào thư mục mới, app cũ vẫn chạy bình thường. Việc chuyển sang bản mới chỉ là `ln -sfn`, mất vài mili giây.\n\nGhi đè trực tiếp thì app đang chạy với file bị thay giữa chừng — có thể crash, và nếu upload fail giữa chừng thì bro mất luôn bản cũ.\n\nBonus: rollback chỉ là trỏ symlink về thư mục trước đó.\n<\/details>\n\n**3.** App đã bật `graceful shutdown` nhưng vẫn rơi request khi deploy. Còn thiếu gì?\n\n<details>\n<summary>Đáp án<\/summary>\n\nÍt nhất một trong ba:\n\n1. **`TimeoutStopSec` quá ngắn** — systemd giết cứng app trước khi nó xử xong.\n2. **Không có ai nhận traffic trong lúc app tắt.** Một instance thì lúc nó tắt là không còn gì cả — graceful chỉ giúp *request đang chạy* hoàn tất, không giúp *request mới đến*.\n3. **Nginx vẫn gửi request tới instance đang tắt** vì chưa được báo. Cần `proxy_next_upstream` hoặc rút nó khỏi upstream trước ([networking Bài 12](../networking/12-chia-tai-load-balancer.md)).\n\nVới **một** instance, downtime tối thiểu = thời gian JVM khởi động. Về 0 thật thì phải có instance thứ hai.\n<\/details>\n\n**4.** Deploy script chạy xong, pipeline xanh, nhưng site trả 502. Sai ở đâu trong quy trình?\n\n<details>\n<summary>Đáp án<\/summary>\n\n**Script thiếu bước kiểm tra sức khoẻ sau khi restart.**\n\n`systemctl restart` trả về ngay khi systemd nhận lệnh, **không đợi** app khởi động xong — và cũng không biết app có khởi động thành công hay không. Jar hỏng, config sai, port bị chiếm — script vẫn báo thành công.\n\nSửa: thêm vòng chờ ở cuối script.\n```bash\nfor i in {1..30}; do\n  curl -sf localhost:8080/actuator/health && exit 0\n  sleep 2\ndone\necho \"App không lên sau 60s\"; exit 1\n```\nGiờ pipeline đỏ khi app không lên — đúng như nó phải thế.\n<\/details>\n\n---\n\n⬅️ [Bài 02](./02-secret-va-quyen.md) · [Mục lục](./README.md) · [Bài 04 — Rollback và chiến lược](./04-rollback-va-chien-luoc.md) ➡️\n"}, "04": {"file": "04-rollback-va-chien-luoc.md", "title": "Bài 04 — Rollback và chiến lược deploy", "short": "Rollback và chiến lược deploy", "time": "~40 phút", "lab": "", "md": "# Bài 04 — Rollback và chiến lược deploy\n\n> **Bộ**: [CI/CD](./README.md) · **Thời lượng**: ~40 phút · **Bài trước**: [03](./03-deploy-tu-dong.md) · Bài cuối của bộ\n\n---\n\n## 🎯 Kết quả sau 40 phút\n\nBro deploy một bản **cố tình hỏng**, xác nhận site chết, rồi quay về bản cũ:\n\n```bash\n$ ./rollback.sh\nBản hiện tại : 20260906-142231  (a3f9c21)\nQuay về      : 20260906-135512  (7b2e40f)\n✓ Symlink đã đổi\n✓ App đã lên   — health OK sau 11s\n\nTổng thời gian rollback: 14 giây\n```\n\nVà bro trả lời được câu hỏi khó nhất: *nếu bản hỏng đó đã đổi schema database thì sao?*\n\n---\n\n## 🔨 Làm cho nó chạy\n\n### Bước 1 — Gắn artifact với commit\n\nSửa build job, đưa commit SHA vào tên file:\n\n```yaml\n      - run: mvn -B package -DskipTests\n      - run: mv target/*.jar app-${{ github.sha }}.jar\n      - uses: actions/upload-artifact@v4\n        with: { name: app-jar, path: app-*.jar }\n```\n\nVà trong `deploy.sh`, đặt tên thư mục release kèm SHA:\n\n```bash\nNEW=$APP/releases/$(date +%Y%m%d-%H%M%S)-${GIT_SHA:0:7}\n```\n\nGiờ mỗi bản đã deploy đều **truy được về đúng dòng code**.\n\n### Bước 2 — Viết `rollback.sh`\n\n```bash\n#!/usr/bin/env bash\nset -euo pipefail\nAPP=/opt/myapp\n\nCUR=$(basename \"$(readlink -f $APP/current)\")\nPREV=$(ls -1dt $APP/releases/* | sed -n 2p)      # bản gần nhất TRƯỚC bản hiện tại\n\n[ -z \"$PREV\" ] && { echo \"Không có bản cũ để quay về\"; exit 1; }\n\necho \"Bản hiện tại : $CUR\"\necho \"Quay về      : $(basename \"$PREV\")\"\n\nln -sfn \"$PREV\" \"$APP/current\"\nsudo systemctl restart myapp\n\nfor i in {1..30}; do\n  curl -sf localhost:8080/actuator/health >/dev/null && { echo \"✓ App đã lên\"; exit 0; }\n  sleep 2\ndone\necho \"✗ Rollback xong nhưng app không lên\"; exit 1\n```\n\n### Bước 3 — Test nó thật\n\nĐây là bước quan trọng nhất, và là bước hay bị bỏ:\n\n```bash\n# 1. Làm hỏng có chủ đích — sửa port thành số đã bị chiếm\n# 2. Push lên dev, chờ deploy\n# 3. Xác nhận site chết\ncurl -s -o /dev/null -w \"%{http_code}\\n\" https://<domain>/actuator/health   # → 502\n# 4. Rollback\nssh deploy@<server> '/opt/myapp/rollback.sh'\n# 5. Xác nhận sống lại\n```\n\n**Chưa test thì chưa có rollback** — chỉ có một script bro *hy vọng* là chạy được.\n\n---\n\n## 🔍 Chuyện gì vừa xảy ra\n\n**`latest` giết rollback.** Nếu artifact và image đều tên `latest`, thì \"bản trước\" và \"bản này\" trỏ vào cùng một thứ — không có gì để quay về. Tag theo **commit SHA** biến mỗi build thành một artifact bất biến.\n\n**Rollback nhanh vì không build lại.** Bản cũ đã nằm sẵn trên đĩa. Build lại từ commit cũ có thể ra kết quả khác — dependency đã cập nhật, base image đã đổi.\n\n### Ba chiến lược deploy\n\n| | Cách làm | Tốn | Rủi ro |\n|---|---|---|---|\n| **Rolling** | Thay từng phần | Rẻ | Có lúc **2 version chạy song song** → API phải tương thích ngược |\n| **Blue-Green** | Dựng full môi trường mới, gạt traffic một lần | **Gấp đôi tài nguyên** | Thấp, rollback tức thì |\n| **Canary** | 5% traffic sang bản mới, quan sát, tăng dần | Trung bình | An toàn nhất — nhưng **cần đo lường tốt** |\n\nSymlink của bro thực chất là **blue-green thu nhỏ**: bản mới nằm sẵn ở thư mục khác, chuyển đổi là một thao tác nguyên tử.\n\nCanary chỉ có nghĩa khi bro **đo được** bản mới tốt hay xấu — nên nó phụ thuộc [bộ Observability](../observability/README.md).\n\n### Thứ khó rollback nhất: database\n\nCode quay về được. Schema thì không.\n\n```\nv1 code  ←→  v1 schema        ✓\nv2 code  ←→  v2 schema        ✓\nv1 code  ←→  v2 schema        ← rollback code, schema ở lại. Chạy được không?\n```\n\nNguyên tắc: **migration phải tương thích ngược ít nhất một version**.\n\n| Việc | An toàn? | Cách làm đúng |\n|---|---|---|\n| Thêm cột nullable | ✓ | Cứ thêm |\n| Thêm bảng | ✓ | Cứ thêm |\n| **Xoá cột** | ✗ | v1: code ngừng dùng → deploy → v2: mới xoá cột |\n| **Đổi tên cột** | ✗ | Thêm cột mới → ghi cả hai → chuyển đọc → xoá cột cũ |\n| Đổi kiểu dữ liệu | ✗ | Như đổi tên |\n\nGọi là **expand–contract**: mở rộng trước, thu hẹp sau, mỗi bước một lần deploy.\n\n---\n\n## ⚠️ Bẫy\n\n> **1. Dùng tag `latest`.**\n> Vừa không biết đang chạy code nào, vừa làm rollback bất khả thi. Luôn tag theo commit SHA.\n\n> **2. Có `rollback.sh` nhưng chưa bao giờ chạy thử.**\n> Lúc cần dùng là lúc đang hoảng, và đó là lúc tệ nhất để phát hiện script sai. Test rollback **định kỳ**, không phải một lần rồi thôi.\n\n> **3. Rollback code mà quên database.**\n> Nếu bản mới đã chạy migration xoá cột, code cũ quay về sẽ crash ngay. Đây là lý do quy tắc expand–contract tồn tại.\n\n> **4. Không xoá bản cũ, hoặc xoá hết bản cũ.**\n> Giữ quá nhiều thì đầy disk; giữ quá ít thì không có gì để quay về. 5 bản là hợp lý.\n\n> **5. Chọn canary khi chưa có monitoring.**\n> Canary nghĩa là *\"cho 5% traffic sang rồi quan sát\"*. Không có gì để quan sát thì nó chỉ là rolling update với thêm bước thủ công.\n\n---\n\n## ✅ Tự kiểm tra\n\n**1.** Vì sao `latest` làm rollback trở nên bất khả thi?\n\n<details>\n<summary>Đáp án<\/summary>\n\nVì rollback nghĩa là **quay về một artifact cụ thể**. Nếu bản cũ và bản mới đều tên `latest`, thì không có \"bản cũ\" nào tồn tại — cái tên đó luôn trỏ vào thứ mới nhất.\n\nKể cả K8s `rollout undo` cũng vô dụng: nó quay về revision trước, nhưng cả hai revision đều ghi `image: myapp:latest` nên kéo về đúng cùng một image.\n\nTag theo commit SHA làm mỗi build thành một artifact **bất biến và truy được**.\n<\/details>\n\n**2.** Bro cần xoá cột `phone_number` khỏi bảng `users`. Làm sao để vẫn rollback được?\n\n<details>\n<summary>Đáp án<\/summary>\n\nTách làm **hai lần deploy** (expand–contract):\n\n**Deploy 1** — code ngừng dùng cột đó, nhưng cột vẫn còn trong DB.\n→ Rollback được: code cũ quay về vẫn thấy cột.\n\n**Deploy 2** *(sau khi deploy 1 đã ổn định vài ngày)* — migration xoá cột.\n→ Giờ mới xoá, và code đang chạy không cần nó nữa.\n\nLàm một lần duy nhất (xoá cột + deploy code mới cùng lúc) thì rollback code sẽ crash vì code cũ tìm cột không còn.\n\nNguyên tắc chung: **migration phải tương thích ngược ít nhất một version của code**.\n<\/details>\n\n**3.** Chiến lược nào cho hệ thống chưa có monitoring — rolling, blue-green hay canary?\n\n<details>\n<summary>Đáp án<\/summary>\n\n**Rolling hoặc blue-green.** Không phải canary.\n\nCanary dựa trên *\"cho một phần nhỏ traffic sang bản mới rồi **quan sát**\"*. Không có gì để quan sát thì bro chỉ đang deploy chậm hơn với thêm bước thủ công — nhận rủi ro mà không nhận được lợi ích.\n\nBlue-green tốt nếu đủ tài nguyên: rollback tức thì, không có giai đoạn hai version chạy song song.\n\nRolling rẻ hơn nhưng nhớ ràng buộc: **API phải tương thích ngược**, vì có lúc cả hai version cùng phục vụ.\n<\/details>\n\n**4.** Rollback chạy xong, script báo thành công, nhưng site vẫn 502. Kiểm tra gì?\n\n<details>\n<summary>Đáp án<\/summary>\n\nTheo thứ tự:\n\n1. **Symlink đã đổi chưa** — `readlink -f /opt/myapp/current`. Nếu chưa thì script fail âm thầm (thiếu `set -e`?).\n2. **App có lên không** — `systemctl status myapp` và `journalctl -u myapp -n 50`.\n3. **Database schema** — nếu bản mới đã chạy migration không tương thích ngược, code cũ sẽ crash lúc khởi động. Đây là nguyên nhân số một khiến \"rollback không cứu được\".\n4. **Nginx** — có đang trỏ đúng port không, có cache upstream cũ không.\n\nNếu là nguyên nhân 3 thì rollback code **không đủ** — phải rollback cả schema, và đó là việc rất khó. Phòng bằng expand–contract.\n<\/details>\n\n**5.** Vì sao \"có script rollback\" khác với \"có khả năng rollback\"?\n\n<details>\n<summary>Đáp án<\/summary>\n\nVì script chưa test là **giả định**, không phải khả năng.\n\nNhững thứ chỉ lộ ra khi chạy thật: đường dẫn sai, thiếu quyền `sudo`, `readlink` hành xử khác trên máy đó, không còn bản cũ nào vì đã bị dọn, app cũ không khởi động được vì schema đã đổi.\n\nVà lúc cần dùng rollback là lúc production đang chết, bro đang hoảng, sếp đang gọi — thời điểm tệ nhất để phát hiện script sai.\n\nTest rollback **định kỳ**, coi nó như một phần của quy trình chứ không phải phương án dự phòng để đó.\n<\/details>\n\n---\n\n## Hết bộ CI/CD\n\nBro đã đi từ *\"không có gì\"* tới:\n\n```\npush code  →  test  →  build  →  deploy tự động  →  rollback được\n```\n\nVà quan trọng hơn: bro **đo được** downtime, **truy được** commit nào đang chạy, và **đã thử** rollback thật.\n\n### Đi tiếp\n\n| Tiếp theo | Vì sao |\n|---|---|\n| [Bộ Observability](../observability/README.md) | Deploy xong rồi làm sao biết nó **tốt hơn hay tệ hơn**? |\n| [devops-training M09](../devops-training/09-cicd-co-ban/) · [M14](../devops-training/14-cicd-nang-cao/) | Áp lên app thật của bro |\n| GitOps / ArgoCD | Khi đã có K8s — Git thành nguồn sự thật, ngừng `kubectl apply` |\n\n---\n\n⬅️ [Bài 03](./03-deploy-tu-dong.md) · [Mục lục](./README.md)\n"}}, "order": ["readme", "00", "01", "02", "03", "04"], "groups": [["Bộ CI/CD", "5 bài · ~4 tiếng", ["00", "01", "02", "03", "04"]]]}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+<script>
+(function(){
+"use strict";
+var DATA = JSON.parse(document.getElementById("payload").textContent);
+var docs = DATA.docs, order = DATA.order, groups = DATA.groups;
+var LS = "nw0:";
+var $ = function(s){return document.querySelector(s)};
+
+/* ---------- theme ---------- */
+var themeBtn = $("#theme");
+function applyTheme(t){
+  if(t) document.documentElement.setAttribute("data-theme", t);
+  else document.documentElement.removeAttribute("data-theme");
+}
+try{ var saved = localStorage.getItem(LS+"theme"); if(saved) applyTheme(saved); }catch(e){}
+themeBtn.addEventListener("click", function(){
+  var cur = document.documentElement.getAttribute("data-theme");
+  var dark = window.matchMedia("(prefers-color-scheme:dark)").matches;
+  var next = cur ? (cur==="dark"?"light":"dark") : (dark?"light":"dark");
+  applyTheme(next);
+  try{ localStorage.setItem(LS+"theme", next); }catch(e){}
+});
+
+/* ---------- progress ---------- */
+function boxKey(k,i){ return LS+"box:"+k+":"+i }
+function readBoxes(k){
+  var out = {};
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var key = localStorage.key(i);
+      if(key && key.indexOf(LS+"box:"+k+":")===0) out[key] = localStorage.getItem(key)==="1";
+    }
+  }catch(e){}
+  return out;
+}
+function countAll(){
+  var done=0, total=0;
+  order.forEach(function(k){
+    var m = docs[k].md.match(/^\s*-\s\[[ x]\]/gm);
+    if(!m) return;
+    total += m.length;
+    var b = readBoxes(k);
+    for(var kk in b){ if(b[kk]) done++; }
+  });
+  return {done:done,total:total};
+}
+function paintMeter(){
+  var c = countAll();
+  var p = c.total ? Math.round(100*c.done/c.total) : 0;
+  $("#pct").textContent = p+"%";
+  $("#barfill").style.width = p+"%";
+  $("#pct").title = c.done+" / "+c.total+" mục";
+}
+function lessonDone(k){
+  var m = docs[k].md.match(/^\s*-\s\[[ x]\]/gm);
+  if(!m || !m.length) return false;
+  var b = readBoxes(k), n=0;
+  for(var kk in b){ if(b[kk]) n++; }
+  return n >= m.length;
+}
+
+/* ---------- nav ---------- */
+function buildNav(){
+  var host = $("#nav"); host.innerHTML="";
+  var wrap = document.createElement("div");
+  var top = document.createElement("a");
+  top.className="item"; top.href="#/readme";
+  top.innerHTML = '<span class="num">···</span><span>Mục lục &amp; cách học</span><span></span>';
+  wrap.appendChild(top);
+  groups.forEach(function(g){
+    var h = document.createElement("div");
+    h.className="grp"; h.innerHTML = "<b>"+g[0]+"</b><span>"+g[1]+"</span>";
+    wrap.appendChild(h);
+    g[2].forEach(function(k){
+      var d = docs[k]; if(!d) return;
+      var a = document.createElement("a");
+      a.className="item"; a.href="#/"+k; a.dataset.k=k;
+      a.innerHTML = '<span class="num">'+k+'</span>'+
+        '<span>'+d.short+'</span>'+
+        '<span class="tail">'+(lessonDone(k)?'<span class="done">✓</span>':
+          (d.lab==="duo"?'<span class="lab" title="Cần máy thứ hai">⚙️</span>':
+           d.lab==="solo"?'<span class="lab" title="Chạy trên máy bạn">💻</span>':''))+'</span>';
+      wrap.appendChild(a);
+    });
+  });
+  host.appendChild(wrap);
+}
+
+/* ---------- render ---------- */
+marked.setOptions({gfm:true, breaks:false, headerIds:false, mangle:false});
+
+function slug(s){
+  return s.toLowerCase().replace(/[`*_\[\]()]/g,"").trim()
+          .replace(/[^\p{L}\p{N}\s-]/gu,"").replace(/\s+/g,"-");
+}
+
+function render(k){
+  var d = docs[k]; if(!d) return;
+  var host = $("#doc");
+  host.innerHTML = marked.parse(d.md);
+
+  /* headings get ids for the toc */
+  var heads = host.querySelectorAll("h2,h3");
+  heads.forEach(function(h,i){ h.id = "h"+i; });
+
+  /* links between lessons -> hash routes */
+  host.querySelectorAll("a[href]").forEach(function(a){
+    var href = a.getAttribute("href");
+    if(!href) return;
+    var m = href.match(/^\.\/(\d\d)-[^#]*\.md(#.*)?$/);
+    if(m){ a.setAttribute("href", "#/"+m[1]); return; }
+    if(/^\.\/README\.md/.test(href)){ a.setAttribute("href","#/readme"); return; }
+    if(/^https?:/.test(href)){ a.target="_blank"; a.rel="noopener"; return; }
+    if(/\.md/.test(href)) a.removeAttribute("href");
+  });
+
+  /* tables get a scroll container */
+  host.querySelectorAll("table").forEach(function(t){
+    if(t.parentElement.classList.contains("tablewrap")) return;
+    var w = document.createElement("div"); w.className="tablewrap";
+    t.parentNode.insertBefore(w,t); w.appendChild(t);
+  });
+
+  /* blockquotes that warn get the red flag */
+  host.querySelectorAll("blockquote").forEach(function(b){
+    var t = b.textContent;
+    if(/CẢNH BÁO|⚠️|Đọc kỹ trước khi chạy|cách mất server nhanh nhất/i.test(t)) b.classList.add("warn");
+  });
+
+  /* task lists become interactive + persisted */
+  var boxes = readBoxes(k), idx = 0;
+  host.querySelectorAll("li").forEach(function(li){
+    var cb = li.querySelector(":scope > input[type=checkbox]");
+    if(!cb) return;
+    var i = idx++;
+    li.classList.add("task");
+    cb.disabled = false;
+    var rest = document.createElement("span");
+    while(cb.nextSibling) rest.appendChild(cb.nextSibling);
+    li.appendChild(rest);
+    var key = boxKey(k,i);
+    if(boxes[key]){ cb.checked = true; li.classList.add("checked"); }
+    cb.addEventListener("change", function(){
+      li.classList.toggle("checked", cb.checked);
+      try{ cb.checked ? localStorage.setItem(key,"1") : localStorage.removeItem(key); }catch(e){}
+      paintMeter(); buildNav(); markActive(k);
+    });
+  });
+
+  buildToc(heads);
+  buildPager(k);
+  $("#crumb").innerHTML = "<b>"+d.title+"</b>" + (d.time? " · "+d.time : "");
+  document.title = d.title + " — CI/CD";
+  window.scrollTo(0,0);
+}
+
+function buildToc(heads){
+  var t = $("#toc"); t.innerHTML="";
+  heads.forEach(function(h){
+    var a = document.createElement("a");
+    a.href = "#"+h.id;
+    a.textContent = h.textContent.replace(/^\d+\.\s*/,"");
+    if(h.tagName==="H3") a.className="h3";
+    a.addEventListener("click", function(e){
+      e.preventDefault();
+      h.scrollIntoView({behavior:"smooth",block:"start"});
+    });
+    t.appendChild(a);
+  });
+  spy();
+}
+
+function buildPager(k){
+  var i = order.indexOf(k), p = $("#pager"); p.innerHTML="";
+  function card(kk, dir){
+    var d = docs[kk]; if(!d) return null;
+    var a = document.createElement("a");
+    a.href = "#/"+kk;
+    if(dir==="next") a.className="nx";
+    a.innerHTML = "<small>"+(dir==="next"?"Bài tiếp":"Bài trước")+"</small><b>"+d.short+"</b>";
+    return a;
+  }
+  var prev = i>0 ? card(order[i-1],"prev") : null;
+  var next = i<order.length-1 ? card(order[i+1],"next") : null;
+  if(prev) p.appendChild(prev); else p.appendChild(document.createElement("div"));
+  if(next) p.appendChild(next);
+}
+
+function markActive(k){
+  document.querySelectorAll("a.item").forEach(function(a){
+    a.classList.toggle("on", a.getAttribute("href")==="#/"+k);
+  });
+}
+
+/* scroll spy */
+var spyTimer=null;
+function spy(){
+  var links = Array.prototype.slice.call(document.querySelectorAll("#toc a"));
+  var heads = Array.prototype.slice.call(document.querySelectorAll("#doc h2,#doc h3"));
+  if(!heads.length) return;
+  function upd(){
+    var y = window.scrollY + 90, cur = 0;
+    heads.forEach(function(h,i){ if(h.offsetTop <= y) cur = i; });
+    links.forEach(function(a,i){ a.classList.toggle("on", i===cur); });
+  }
+  window.removeEventListener("scroll", window.__spy);
+  window.__spy = function(){ if(spyTimer) return; spyTimer = setTimeout(function(){spyTimer=null;upd()},120) };
+  window.addEventListener("scroll", window.__spy, {passive:true});
+  upd();
+}
+
+/* ---------- search ---------- */
+var q = $("#q");
+function esc(s){ return s.replace(/[<>&]/g, function(c){return {"<":"&lt;",">":"&gt;","&":"&amp;"}[c]}) }
+function search(term){
+  var host = $("#nav");
+  if(!term || term.trim().length < 2){ buildNav(); markActive(current()); return; }
+  var t = term.trim().toLowerCase();
+  var out = document.createElement("div"); out.className="hits";
+  var n = 0;
+  order.forEach(function(k){
+    var d = docs[k];
+    var lines = d.md.split("\n");
+    var found = 0;
+    for(var i=0;i<lines.length && found<3;i++){
+      var L = lines[i];
+      var pos = L.toLowerCase().indexOf(t);
+      if(pos < 0) continue;
+      if(/^\s*[-|`#>]*\s*$/.test(L)) continue;
+      found++; n++;
+      var s = Math.max(0,pos-38), snip = L.slice(s, s+130);
+      var a = document.createElement("a");
+      a.className="hit"; a.href="#/"+k;
+      var safe = esc(snip).replace(new RegExp("("+t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","ig"),"<mark>$1</mark>");
+      a.innerHTML = "<b>"+(k==="readme"?"Mục lục":"Bài "+k+" · "+esc(d.short))+"</b><i>"+(s>0?"…":"")+safe+"…</i>";
+      out.appendChild(a);
+    }
+  });
+  host.innerHTML="";
+  if(!n){ host.innerHTML = '<div class="empty">Không tìm thấy “'+esc(term)+'”</div>'; return; }
+  host.appendChild(out);
+}
+var st=null;
+q.addEventListener("input", function(){ clearTimeout(st); st=setTimeout(function(){search(q.value)},140) });
+q.addEventListener("keydown", function(e){ if(e.key==="Escape"){ q.value=""; q.blur(); search(""); } });
+
+/* ---------- routing ---------- */
+function current(){
+  var m = location.hash.match(/^#\/([\w]+)/);
+  return (m && docs[m[1]]) ? m[1] : "readme";
+}
+function route(){
+  var k = current();
+  render(k); markActive(k);
+  closeRail();
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- mobile rail ---------- */
+function closeRail(){ $("#rail").classList.remove("open"); $("#scrim").classList.remove("on"); }
+$("#menu").addEventListener("click", function(){
+  $("#rail").classList.toggle("open"); $("#scrim").classList.toggle("on");
+});
+$("#scrim").addEventListener("click", closeRail);
+
+/* ---------- keyboard ---------- */
+document.addEventListener("keydown", function(e){
+  if(e.target.tagName==="INPUT") return;
+  if(e.key==="/"){ e.preventDefault(); q.focus(); return; }
+  var i = order.indexOf(current());
+  if((e.key==="j"||e.key==="ArrowRight") && i<order.length-1) location.hash = "#/"+order[i+1];
+  if((e.key==="k"||e.key==="ArrowLeft") && i>0) location.hash = "#/"+order[i-1];
+});
+
+/* ---------- boot ---------- */
+buildNav(); paintMeter(); route();
+})();
+</script>
+</body>
+</html>
