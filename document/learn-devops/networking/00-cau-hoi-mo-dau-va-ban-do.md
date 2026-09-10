@@ -289,7 +289,115 @@ Với `google.com` thì luôn là trường hợp thứ hai.
 
 ---
 
-## 5. Bảng tra: hỏng ở tầng nào → đọc bài nào
+## 5. Toàn cảnh — các thành phần phối hợp thế nào
+
+Mục 4 cho bro hành trình **theo thời gian** — chuyện gì xảy ra trước, chuyện gì sau. Mục này cho góc nhìn **theo không gian**: mỗi thành phần nằm ở đâu, thuộc tầng nào, và ai nói chuyện với ai.
+
+Đây là sơ đồ đáng in ra dán bàn. Cột bên phải ghi **tầng** và **bài** để bro tra nhanh.
+
+```
+   MÁY BẠN
+   ─────────────────────────────────────────────────────────
+   curl https://api.example.com/orders
+     │
+     │  TÌM ĐỊA CHỈ                                  tầng  bài
+     ├──▶ /etc/hosts       khớp? → dùng luôn           L7   04
+     ├──▶ cache DNS        có?   → dùng luôn           L7   04
+     └──▶ resolver ─▶ root ─▶ .com ─▶ authoritative    L7   04
+            (địa chỉ resolver này do DHCP cấp)         L7   02
+     │
+     ▼  CHỌN ĐƯỜNG
+     ├──  cùng subnet? ──▶ ARP hỏi MAC ──▶ gửi thẳng   L2   02
+     └──  khác subnet? ──▶ default gateway             L3   03
+     │
+     ▼  BẮT TAY
+     ├──  TCP:  SYN → SYN-ACK → ACK                    L4   06
+     └──  TLS:  SNI → cert → khoá phiên                L7   08
+     │
+     ▼  GỬI
+          HTTP request + Host header                   L7   07
+     │
+   ══╪═══════════════════════════════════════════════════════
+     │  NAT ở router nhà: 192.168.x.x → IP public      L3   03
+     │
+     │  INTERNET: 10–15 hop. Mỗi router chỉ biết       L3   03
+     │            chặng kế tiếp — không ai biết cả đường
+   ══╪═══════════════════════════════════════════════════════
+     │
+   HẠ TẦNG SERVER
+   ─────────────────────────────────────────────────────────
+     ▼
+   Firewall / Security Group                          L3-4  09
+     ├─ ALLOW  → đi tiếp
+     ├─ DROP   → client chờ ~127 s rồi timeout
+     └─ REJECT → client nhận refused ngay
+     │
+     ▼
+   Load balancer
+     ├─ L4 (NLB):        chỉ thấy IP + port            L4   12
+     └─ L7 (ALB/nginx):  đọc được /orders, ghi XFF     L7   12
+     │
+     ▼
+   nginx reverse proxy                                 L7   12
+     TLS terminate · proxy_set_header Host
+     keepalive 32 + proxy_http_version 1.1
+     │
+     ├──────────┬──────────┐
+     ▼          ▼          ▼
+   app-1      app-2      app-3   ← readinessProbe      L7   12
+     │
+     │  bind 0.0.0.0 chưa?      chưa → refused         L4   05
+     │  accept queue đầy chưa?  đầy  → timeout/reset    L4   14
+     ▼
+   Database
+     conntrack ghi sổ mỗi kết nối — đầy sổ là mất gói  L3-4  09
+```
+
+### Ba điều sơ đồ này nói mà mục 4 không nói
+
+**TLS kết thúc ở nginx, không ở app.** Nhìn cột tầng: `TLS terminate` nằm ở dòng nginx. Nghĩa là app nhận **HTTP thường**, không phải HTTPS. Đó là lý do app cần được **bảo cho biết** nó đang đứng sau proxy — nếu không nó sinh ra link `http://` trong khi người dùng đang ở `https://`.
+
+**Cùng một triệu chứng có thể sinh ra ở nhiều chỗ khác nhau.** `Connection refused` xuất hiện hai lần trong sơ đồ: ở firewall (REJECT) và ở app (bind sai). Muốn phân biệt phải đứng **trên chính server đích** mà kiểm tra.
+
+**Mỗi mũi tên là một chỗ có thể hỏng.** Đếm thì có hơn 12 điểm. Đó là lý do quy trình debug phải đi **từ tầng thấp lên** — mỗi bước loại trừ được một nhóm điểm, thay vì đoán.
+
+### Lỗi nào sinh ra ở đâu
+
+Cùng một sơ đồ, nhìn theo hướng **triệu chứng → nguồn gốc**:
+
+```
+   curl https://api.example.com/orders
+     │
+     ├─ Could not resolve host ─────────── DNS               04
+     │
+     ├─ Network is unreachable ─────────── thiếu route       03
+     ├─ No route to host ───────────────── gateway im lặng   02
+     │
+     ├─ Connection refused  (tức thì) ──── app chưa chạy,    05
+     │                                     hoặc bind sai,
+     │                                     hoặc firewall REJECT
+     │
+     ├─ Connection timed out (~127 s) ──── firewall DROP     09
+     │
+     ├─ certificate has expired ────────── cert hết hạn      08
+     ├─ unable to get local issuer ─────── thiếu chain       08
+     │
+     ├─ 502 Bad Gateway ────────────────── backend chết      15
+     ├─ 503 Service Unavailable ────────── không target nào  12
+     ├─ 504 Gateway Timeout ────────────── backend chậm      15
+     │
+     ├─ Connection reset by peer ───────── app crash / LB    06
+     ├─ mất gói rải rác, tăng theo tải ─── conntrack đầy     09
+     ├─ gói nhỏ chạy, gói lớn treo ─────── MTU blackhole     14
+     │
+     └─ 200 OK
+```
+
+> **Cách dùng hai sơ đồ này**: gặp sự cố thì tra sơ đồ thứ hai để biết **nghi ở đâu**, rồi quay lại sơ đồ thứ nhất để biết **thành phần đó nằm ở chỗ nào trong hệ thống** và kiểm tra từ tầng thấp lên. Bài 18 biến đúng cặp này thành một quy trình 5 bước gõ được.
+
+---
+
+## 6. Bảng tra: hỏng ở tầng nào → đọc bài nào
 
 Đây là bảng quan trọng nhất của cả bộ tài liệu. Bây giờ chưa hiểu hết cũng không sao — **quay lại đây mỗi khi gặp lỗi thật**.
 
@@ -397,7 +505,7 @@ Một LB tầng 4 chỉ nhìn thấy IP và port, tức là chỉ biết *"gói 
 
 Ý nghĩa khi debug: khi "không vào được web", **DNS luôn là thứ đáng nghi đầu tiên** — dù nó nằm ở tầng 7. Đây là lý do bảng tra ở mục 5 tách DNS ra thành một dòng riêng thay vì gộp vào tầng 7.
 
-Phép thử nhanh nhất: **dùng IP thay tên**. Chạy được → chắc chắn lỗi DNS. *(Mục 4, 5)*
+Phép thử nhanh nhất: **dùng IP thay tên**. Chạy được → chắc chắn lỗi DNS. *(Mục 4, 6)*
 </details>
 
 **8.** Máy bạn gửi gói tới `8.8.8.8`. Ở bước 6 của hành trình, nó gửi ARP request hỏi MAC của ai?
@@ -412,17 +520,47 @@ Hỏi MAC của **default gateway** (router), **không phải** của `8.8.8.8`.
 Máy bạn chỉ cần trao gói cho router ngay cạnh mình; phần còn lại là việc của router. Giống bạn đưa thư cho bưu tá chứ không tự lái xe vào Sài Gòn. *(Mục 4 · học kỹ ở Bài 02)*
 </details>
 
-**9.** Bạn `ping 8.8.8.8` được, nhưng `ping google.com` báo `Could not resolve host`. Hỏng ở tầng nào?
+**9.** Trong sơ đồ toàn cảnh, TLS được kết thúc ở thành phần nào? Hệ quả với app là gì?
+
+<details>
+<summary>Đáp án</summary>
+
+Ở **nginx reverse proxy**, không ở app.
+
+Hệ quả: app nhận **HTTP thường**, không phải HTTPS. Nó không hề biết người dùng đang truy cập bằng `https://`.
+
+Nếu không được bảo cho biết, app sẽ sinh ra redirect và link dạng `http://localhost:8080/...` trong khi trình duyệt đang ở `https://domain.com` — gây lỗi mixed content bị trình duyệt chặn.
+
+Cách sửa là cho app tin các header `X-Forwarded-*` mà proxy ghi vào — nhưng **chỉ tin khi request đến từ proxy bạn kiểm soát**. *(Mục 5)*
+</details>
+
+**10.** Client nhận `Connection refused` **tức thì**. Dựa vào sơ đồ, loại trừ được những thành phần nào?
+
+<details>
+<summary>Đáp án</summary>
+
+Loại trừ được **mọi thứ từ DNS tới internet**: DNS đã phân giải xong, route đã có, gói tin đã tới được máy đích và **có ai đó trả lời**.
+
+Còn lại đúng ba nghi phạm, đều nằm ở cuối sơ đồ:
+
+1. **Firewall cấu hình REJECT** — trả về ngay thay vì im lặng
+2. **App chưa chạy** — kernel trả RST
+3. **App bind `127.0.0.1`** — kernel từ chối kết nối từ ngoài
+
+Phân biệt ba cái này thì phải đứng **trên chính server đích**: `ss -tlnp` xem có ai listen không, và địa chỉ bind là gì. *(Mục 5)*
+</details>
+
+**11.** Bạn `ping 8.8.8.8` được, nhưng `ping google.com` báo `Could not resolve host`. Hỏng ở tầng nào?
 
 <details>
 <summary>Đáp án</summary>
 
 **DNS.** Tầng 3 rõ ràng đang tốt — bạn đi ra internet được bằng IP. Chỉ khâu *dịch tên ra địa chỉ* hỏng.
 
-Đây cũng là phép thử kinh điển: **dùng IP thay tên mà chạy được → chắc chắn lỗi DNS.** *(Mục 5)*
+Đây cũng là phép thử kinh điển: **dùng IP thay tên mà chạy được → chắc chắn lỗi DNS.** *(Mục 6)*
 </details>
 
-**10.** Vì sao "sửa tầng 7 trong khi tầng 3 đang gãy" là vô ích?
+**12.** Vì sao "sửa tầng 7 trong khi tầng 3 đang gãy" là vô ích?
 
 <details>
 <summary>Đáp án</summary>
@@ -431,7 +569,7 @@ Vì mỗi tầng **dựa hoàn toàn vào tầng dưới nó**. Tầng 3 gãy ng
 
 Triệu chứng bạn thấy ở tầng 7 chỉ là **hệ quả**, không phải nguyên nhân.
 
-Quy tắc rút ra: luôn tìm **tầng thấp nhất đang hỏng** — đó chính là thủ phạm. *(Mục 5)*
+Quy tắc rút ra: luôn tìm **tầng thấp nhất đang hỏng** — đó chính là thủ phạm. *(Mục 6)*
 </details>
 
 ## Sai lầm kinh điển
@@ -450,6 +588,8 @@ Quy tắc rút ra: luôn tìm **tầng thấp nhất đang hỏng** — đó ch�
 - [ ] Giải thích được vì sao gọi là "tầng 7" dù mô hình TCP/IP chỉ có 4 tầng
 - [ ] Giải thích được đóng gói (encapsulation) bằng ngôn ngữ của mình
 - [ ] Kể lại được 7 bước hành trình lá thư mà không nhìn tài liệu
+- [ ] Vẽ lại được sơ đồ toàn cảnh: thành phần nào nằm đâu, thuộc tầng nào
+- [ ] Nhìn một thông báo lỗi, chỉ ra được nó sinh ra ở thành phần nào
 - [ ] Nhìn một triệu chứng lỗi, chỉ ra được nó thuộc tầng nào
 - [ ] Giải thích được vì sao phải debug từ tầng thấp lên tầng cao
 

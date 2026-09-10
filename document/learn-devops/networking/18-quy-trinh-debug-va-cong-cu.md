@@ -29,7 +29,7 @@ Bài này biến toàn bộ những gì đã học thành **một quy trình gõ
 
 ## 1. Bảng tra: lỗi này → hỏng ở tầng nào → đọc bài nào
 
-Bảng đáng in ra dán bàn. Đây là [bảng tra ở Bài 00](./00-cau-hoi-mo-dau-va-ban-do.md#5-bảng-tra-hỏng-ở-tầng-nào--đọc-bài-nào) mở rộng thành từng thông báo lỗi cụ thể.
+Bảng đáng in ra dán bàn. Đây là [bảng tra ở Bài 00](./00-cau-hoi-mo-dau-va-ban-do.md#6-bảng-tra-hỏng-ở-tầng-nào--đọc-bài-nào) mở rộng thành từng thông báo lỗi cụ thể.
 
 | Thông báo lỗi | Chết ở tầng | Nguyên nhân thường gặp | Bài |
 |---|---|---|---|
