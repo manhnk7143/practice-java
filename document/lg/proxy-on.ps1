@@ -12,14 +12,26 @@ $existing = Get-Process ssh -ErrorAction SilentlyContinue | Where-Object {
 if ($existing) {
     Write-Host "[!] SSH tunnel da dang chay (PID: $($existing.Id))" -ForegroundColor Yellow
 } else {
-    # Kiem tra SSH key da setup chua
+    # Kiem tra login bang key duoc chua (khong hoi pass, timeout 10s)
     $keyPath = "$env:USERPROFILE\.ssh\id_ed25519"
-    $keyPathRSA = "$env:USERPROFILE\.ssh\id_rsa"
-    if (-not (Test-Path $keyPath) -and -not (Test-Path $keyPathRSA)) {
-        Write-Host "[!] Chua co SSH key. Tao key va copy len VPS..." -ForegroundColor Yellow
-        ssh-keygen -t ed25519 -f $keyPath -N '""'
-        Write-Host "[!] Nhap password VPS de copy key (chi can 1 lan):" -ForegroundColor Yellow
-        type "$keyPath.pub" | ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_IP "mkdir -p ~/.ssh; cat >> ~/.ssh/authorized_keys"
+    ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=no $VPS_USER@$VPS_IP "exit" 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        if (-not (Test-Path $keyPath)) {
+            Write-Host "[!] Chua co SSH key. Dang tao key..." -ForegroundColor Yellow
+            ssh-keygen -t ed25519 -f $keyPath -N '""'
+        }
+        Write-Host "[!] Key chua co tren VPS. Nhap password VPS de copy key (chi can 1 lan):" -ForegroundColor Yellow
+        type "$keyPath.pub" | ssh -o StrictHostKeyChecking=no $VPS_USER@$VPS_IP "mkdir -p ~/.ssh; cat >> ~/.ssh/authorized_keys; chmod 700 ~/.ssh; chmod 600 ~/.ssh/authorized_keys"
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "[ERR] Copy key that bai (sai password hoac VPS chan root login)" -ForegroundColor Red
+            exit 1
+        }
+        # Xac nhan lai login bang key
+        ssh -o BatchMode=yes -o ConnectTimeout=10 $VPS_USER@$VPS_IP "exit" 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "[ERR] Van khong login duoc bang key. Kiem tra PermitRootLogin / PubkeyAuthentication tren VPS" -ForegroundColor Red
+            exit 1
+        }
         Write-Host "[OK] SSH key da duoc copy len VPS" -ForegroundColor Green
     }
 
