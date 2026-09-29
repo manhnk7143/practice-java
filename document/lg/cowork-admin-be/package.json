@@ -1,0 +1,11 @@
+{
+  "name": "cowork-admin-be",
+  "private": true,
+  "description": "Workspace for AWX Admin BE requirement analysis, testcase automation, and related agentic tooling.",
+  "devDependencies": {
+    "playwright": "^1.48.0"
+  },
+  "dependencies": {
+    "pptxgenjs": "^4.0.1"
+  }
+}

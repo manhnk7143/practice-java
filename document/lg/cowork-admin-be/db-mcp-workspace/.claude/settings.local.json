@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__mariadb__describe_table",
+      "mcp__mariadb__execute_query",
+      "mcp__mariadb__list_databases",
+      "mcp__mariadb__list_tables"
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "mariadb"
+  ]
+}

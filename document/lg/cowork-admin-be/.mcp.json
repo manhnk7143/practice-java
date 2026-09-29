@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "mariadb": {
+      "command": "node",
+      "args": ["C:/Users/R40369/Desktop/work/cowork-admin-be/db-mcp-workspace/mariadb-mcp-server/dist/index.js"],
+      "env": {
+        "MARIADB_HOST": "43.200.233.99",
+        "MARIADB_PORT": "3306",
+        "MARIADB_USER": "manhnk",
+        "MARIADB_PASSWORD": "0123456789",
+        "MARIADB_DATABASE": "awx_portal",
+        "MARIADB_IDLE_TIMEOUT_S": "30",
+        "MARIADB_ROW_LIMIT": "5000"
+      }
+    }
+  }
+}

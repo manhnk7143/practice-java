@@ -1,0 +1,447 @@
+## 1. Overview
+
+### 1.1. Applicable Versions
+v1.5 (requirement nhắc rõ việc chạy migration khi patch lên v1.5, và có hẳn mục "8. Bổ sung tăng cường cho v1.5").
+
+### 1.2. Summary
+
+Requirement cải tiến **cơ chế quản lý Gateway API Listener (listener logic)** trên màn hình Gateway Controller của Admin Portal.
+
+Điểm cốt lõi: hiện tại 1 listener có thể được dùng cho **cả Route kiểu Host (subdomain)** lẫn **Route kiểu Path**, hệ thống không kiểm soát. Requirement muốn listener phải **khai báo rõ mình hỗ trợ kiểu Route nào** (`SUBDOMAIN_ONLY` / `PATH_ONLY` / `SHARED`), để Portal chỉ được gắn đúng loại Route tương ứng vào listener đó.
+
+Cần hiểu đúng khái niệm: **listener logic (logical listener) không phải là listener vật lý của Kubernetes Gateway**. Nó là bản ghi trong `tae_gateway_listener` dùng để lưu **domain đại diện (HOST_NAME)** + thông tin kết nối Gateway, phục vụ việc Portal ghép hostname cho HTTPRoute. `HOST_NAME` **không mang ý nghĩa loại certificate hay `certificateRefs`** của K8s Gateway.
+
+Actual | Expected | Solution:
+
+- **Actual:**
+  - `tae_gateway_listener` không có thông tin "listener này hỗ trợ Route kiểu nào" → 1 listener `awx.lgcns.com` vừa được dùng cho Route Host (`aer00010.awx.lgcns.com`), vừa cho Route Path (`awx.lgcns.com/path0001`), khách hàng có thể phải chuẩn bị certificate cho cả 2 dạng URL mà hệ thống không kiểm soát/cảnh báo.
+  - `HOST_NAME` khi tạo mới không bị validate format (đang cho phép cả wildcard `*.awx.lgcns.com`).
+  - Check trùng `HOST_NAME` hiện có nhưng là **so sánh chuỗi nguyên văn** (`findFirstByHostNameAndDelYn`) → khác hoa/thường hoặc thừa dấu chấm cuối là lọt.
+  - Khi xoá listener/Gateway chỉ check tham chiếu từ `tae_route_mgmt`, **chưa check tham chiếu từ môi trường phân tích và inference** → có thể xoá listener đang được môi trường sử dụng.
+- **Expected:**
+  - Listener phải khai báo kiểu Route hỗ trợ khi đăng ký; kiểu này chỉ được **mở rộng** (chuyên dụng → dùng chung), không được thu hẹp hay chuyển ngang.
+  - `HOST_NAME` mới chỉ nhận domain cố định (không `*`, không scheme, không port, không path) và không được trùng (theo chuẩn canonical) với listener đang active trên **toàn hệ thống**, kể cả khác Gateway/khác cluster.
+  - Listener cung cấp Path (`PATH_ONLY`/`SHARED`) phải được kiểm tra xung đột với hostname thực tế của các Route Host đang tồn tại trong **cùng cluster**, và không được dùng tên host dành riêng cho Default Route.
+  - Không cho xoá listener/Gateway khi còn Route hoặc môi trường tham chiếu.
+  - Dữ liệu cũ (kể cả HOST_NAME dạng wildcard) **không bị áp ngược quy tắc mới**, vẫn xem/sửa external port bình thường.
+- **Solution:**
+  - Thêm cột `LISTENER_ROUTE_CAPABILITY` vào `tae_gateway_listener`, migration set toàn bộ bản ghi cũ = `SHARED`.
+  - Bổ sung field `listenerRouteCapability` vào input/output của 4 API listener (list, detail, create, update).
+  - Bổ sung tầng validate ở Admin BE: format HOST_NAME (chỉ khi create), trùng canonical HOST_NAME toàn cục, xung đột hostname Route Host trong cùng cluster, tên host reserved của Default Route, quy tắc chuyển đổi capability.
+  - Mở rộng validate tham chiếu khi xoá listener và xoá Gateway sang các bảng môi trường.
+
+---
+
+## 2. Requirements
+
+**R1. Bổ sung "Phương thức Route hỗ trợ" (Supported Route Capability) cho listener**
+
+| Hiển thị trên màn hình | Giá trị lưu DB | Ý nghĩa |
+|---|---|---|
+| Chuyên dụng Host (Host-based only) | `SUBDOMAIN_ONLY` | Chỉ gắn được Route kiểu Host |
+| Chuyên dụng Path (Path-based only) | `PATH_ONLY` | Chỉ gắn được Route kiểu Path |
+| Dùng chung Host·Path (Shared) | `SHARED` | Gắn được cả 2 kiểu |
+
+- Lưu tại `tae_gateway_listener.LISTENER_ROUTE_CAPABILITY`.
+- Là **trường bắt buộc** khi tạo listener mới.
+- Hiển thị ở màn danh sách (cạnh cột HOST_NAME) và màn chi tiết.
+
+**R2. Validate format HOST_NAME khi đăng ký mới**
+- Chỉ chấp nhận **domain cố định**: không có dấu `*`, không có scheme (`http://`, `https://`), không có port (`:443`), không có path (`/xxx`).
+- Vi phạm → trả `400`.
+- **Không áp dụng ngược cho dữ liệu cũ**: listener cũ có HOST_NAME dạng wildcard vẫn xem chi tiết và sửa external port bình thường, không bị báo lỗi format.
+
+**R3. Chặn trùng HOST_NAME trên phạm vi toàn cục**
+- So sánh theo **canonical HOST_NAME**:
+  - Giá trị mới nhập: chuyển về **chữ thường**.
+  - Khi so với dữ liệu active hiện có: chuyển chữ thường **và bỏ dấu chấm cuối** (trailing dot).
+- Chỉ so với listener đang **active** (`DEL_YN = 'N'`).
+- Phạm vi so sánh là **toàn hệ thống** — khác Gateway hoặc khác cluster vẫn không được trùng.
+- Trùng → trả `409`, kèm hướng dẫn: "hãy mở rộng listener hiện có sang chế độ dùng chung Host·Path" (không cho đăng ký 2 listener cùng HOST_NAME với 2 capability khác nhau).
+
+**R4. Quy tắc thay đổi phương thức Route hỗ trợ (chỉ được mở rộng)**
+
+| Từ → Đến | Cho phép |
+|---|---|
+| `SUBDOMAIN_ONLY` → `SHARED` | ✅ Có (phải qua kiểm tra xung đột ở R5) |
+| `PATH_ONLY` → `SHARED` | ✅ Có (**không** chạy lại kiểm tra R5, vì vốn đã cung cấp Path) |
+| `SHARED` → `SUBDOMAIN_ONLY` / `PATH_ONLY` | ❌ Không (thu hẹp) |
+| `SUBDOMAIN_ONLY` ↔ `PATH_ONLY` | ❌ Không (chuyển ngang) |
+
+- Vi phạm → trả `400`.
+- Khi update listener: **không cho sửa** `HOST_NAME`, `protocol`, tên listener vật lý, `port`. Chỉ được sửa capability (theo bảng trên) và external HTTP/HTTPS port như hiện tại.
+
+**R5. Kiểm tra xung đột dành cho listener có cung cấp Path**
+
+Áp dụng khi: **tạo mới** listener với capability `PATH_ONLY` hoặc `SHARED`, hoặc **mở rộng** `SUBDOMAIN_ONLY` → `SHARED`.
+
+- **(a) Xung đột hostname thực tế của Route Host đang tồn tại:**
+  - So sánh **exact** giữa canonical HOST_NAME của listener và hostname hữu hiệu (effective hostname) của các Route kiểu Host hiện có, trong phạm vi **cùng cluster**.
+  - Chỉ xét Route loại `DEFAULT` và `CUSTOM`. **Route loại `TEST` không áp dụng** kiểm tra mới này.
+  - Không được từ chối chỉ vì "trùng phạm vi suffix" — phải là trùng khớp exact mới chặn.
+  - Xung đột → `409`, hướng dẫn gỡ Route xung đột hoặc nhập HOST_NAME khác.
+- **(b) Tên host dành riêng cho Default Route (reserved host name):**
+  - Listener cung cấp Path không được dùng tên host này.
+  - Vi phạm → `400`. FE cảnh báo ngay tại form, nhưng **chặn cuối cùng phải do Admin BE thực hiện**.
+- `SUBDOMAIN_ONLY` **không thuộc đối tượng** kiểm tra (a) và (b) vì không cung cấp địa chỉ dạng Path.
+
+**R6. Mở rộng kiểm tra tham chiếu khi xoá**
+- Xoá listener: chặn nếu listener đang được tham chiếu bởi:
+  - `tae_route_mgmt.LISTENER_ID` (đã có)
+  - `tae_anly_env_create_mgmt.HTTP_SUBDOMAIN_LISTENER_ID` (**mới**)
+  - `tae_infer_env_network.HTTP_SUBDOMAIN_LISTENER_ID`, `tae_infer_env_network.HTTP_PATH_LISTENER_ID` (**mới**)
+- Xoá Gateway: chặn nếu **bất kỳ** listener con nào đang bị tham chiếu theo các nguồn trên.
+- Vi phạm → `409`, hiển thị hướng dẫn gỡ tham chiếu trước; khi thất bại **không được thay đổi** dữ liệu listener và Gateway (transaction rollback toàn bộ).
+
+**R7. Migration dữ liệu v1.5**
+- Thêm cột `LISTENER_ROUTE_CAPABILITY`, set toàn bộ listener hiện có = `SHARED`.
+- **Giữ nguyên** giá trị `HOST_NAME` cũ, kể cả wildcard — không chuẩn hoá, không sửa.
+
+**R8. Phạm vi KHÔNG thuộc requirement này**
+- Admin Portal không tạo Route, không tạo lại Route, không chọn listener cho môi trường, không quản lý Custom Route.
+- Admin Portal không phán định trạng thái/loại certificate hay `certificateRefs` của Gateway.
+- Không kiểm tra khớp `protocol` / `sectionName` của Gateway vật lý như ràng buộc của capability.
+- Xung đột Path giữa các Route (path prefix, tổ hợp Path Rule) thuộc phạm vi Portal, không phải Admin.
+
+---
+
+## 3. Mechanism Analysis
+
+### 3.1. DB Impact
+
+#### 3.1.1. DDL
+
+**Bảng `tae_gateway_listener`** — thêm 1 cột:
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| `LISTENER_ROUTE_CAPABILITY` | chuỗi ngắn (~20 ký tự) | NOT NULL sau khi backfill | Nhận 1 trong 3 giá trị: `SUBDOMAIN_ONLY`, `PATH_ONLY`, `SHARED` |
+
+- **Không thêm unique constraint** cho `HOST_NAME`. Việc chặn trùng canonical HOST_NAME của listener active do **Admin BE** kiểm tra ở tầng application (đọc rồi ghi), theo đúng chỉ định của requirement.
+- Thứ tự triển khai an toàn: thêm cột cho phép NULL → backfill `SHARED` cho toàn bộ bản ghi (kể cả `DEL_YN = 'Y'` để tránh sót) → chuyển sang NOT NULL.
+- **Không đổi** `HOST_NAME` (độ dài, kiểu, dữ liệu).
+- Trách nhiệm: **đội common DB migration**, không phải Admin BE tự chạy.
+
+> **Cập nhật sau khi implement:** script thật nằm ở repo **portal-backend**, file `schema/awx/latest/02_ddl_alter_foundation.sql`, đúng 4 bước như trên (`ADD COLUMN ... NULL` → backfill `WHERE LISTENER_ROUTE_CAPABILITY IS NULL` → `MODIFY COLUMN ... NOT NULL`). Trên môi trường dev, **bước cuối `MODIFY ... NOT NULL` chưa được chạy** nên cột vẫn nullable — đã từng lọt 1 bản ghi `NULL` (do insert tay), khiến Update listener đó trả `400 invalidListenerCapabilityTransition` sai bản chất lỗi. Cần yêu cầu devops chạy nốt bước này trước release.
+
+#### 3.1.2. Init Data
+- Không có common code / cluster property mới.
+- Nếu FE cần label hiển thị theo ngôn ngữ cho 3 giá trị capability thì cần bổ sung message key (xem Open Questions Q6).
+- Cần bổ sung message cho các lỗi mới. Message của dự án lưu ở bảng `tbl_dctnr_mgmt` (không phải file `.properties`).
+
+> **Cập nhật sau khi implement:** key `awx.admin.duplicateHostName` đã có sẵn trong `tbl_dctnr_mgmt` từ trước ticket này, nội dung hiện tại chỉ là `"This hostname is already in use."` — **thiếu câu hướng dẫn mở rộng listener cũ sang `Host & Path`** mà requirement yêu cầu (mục bảng lỗi) → cần cập nhật nội dung message cho đủ 5 ngôn ngữ (en/ko/ja/de/pl), dùng đúng nhãn capability đang hiển thị trên UI của từng ngôn ngữ.
+
+### 3.2. API Impact
+
+Không có API mới, không xoá API. Path và quyền (`@PreAuthorize("hasAnyAuthority('SAU')")`) giữ nguyên.
+
+---
+
+**(1) POST `/v1/api/cluster/gateway-listener/list`** — Danh sách listener
+
+- Input: **không đổi**.
+- Output: **thêm** field `listenerRouteCapability` cho từng phần tử.
+
+```json
+// Output (mỗi item) — phần thêm mới được đánh dấu
+{
+  "listenerId": 1,
+  "listenerName": "http/https",
+  "protocol": "HTTP",
+  "port": "80/443",
+  "domainType": null,
+  "hostName": "awx.lgcns.com",
+  "externalHttpPort": "30100",
+  "externalHttpsPort": "30443",
+  "listenerRouteCapability": "SHARED"   // ➕ THÊM MỚI
+}
+```
+
+> Ghi chú: field `domainType` (enum `DomainType {SUBDOMAIN, EXACT}`) hiện đang tồn tại trong `RetrieveGatewayListenerOutput` nhưng **không được set ở bất kỳ đâu trong source** (luôn null) — cần quyết định giữ hay bỏ, xem Open Questions Q5.
+
+---
+
+**(2) GET `/v1/api/cluster/gateway-listener/{listenerId}`** — Chi tiết listener
+
+- Input: không đổi.
+- Output: **thêm** `listenerRouteCapability` (cấu trúc như trên).
+- **Thay đổi logic:** hiện tại `retrieveGatewayListenerDetails` dùng `findById` **không lọc `DEL_YN`** → listener đã xoá mềm vẫn trả về. Cần bổ sung điều kiện `DEL_YN = 'N'`, listener đã xoá → `404` kèm hướng dẫn tải lại danh sách.
+- Listener cũ có HOST_NAME wildcard vẫn trả về bình thường, **không** validate format khi đọc.
+
+---
+
+**(3) POST `/v1/api/cluster/gateway-listener/create`** — Tạo listener
+
+- Input: **thêm** `listenerRouteCapability` (bắt buộc).
+
+```json
+{
+  "gatewayId": 1,
+  "listenerName": "http",
+  "protocol": "HTTP",
+  "hostName": "awx.lgcns.com",
+  "externalHttpPort": "",
+  "externalHttpsPort": "",
+  "listenerRouteCapability": "SHARED"   // ➕ THÊM MỚI, bắt buộc
+}
+```
+
+- Output: không đổi (trả `listenerId`).
+- **Thay đổi logic — thứ tự validate đề xuất:**
+  1. Validate `protocol` (giữ nguyên logic hiện tại).
+  2. Validate `listenerRouteCapability` thuộc 3 giá trị hợp lệ → sai thì `400`.
+  3. Validate **format HOST_NAME** (không `*`, không scheme, không port, không path) → sai thì `400`.
+  4. Chuẩn hoá canonical HOST_NAME (lowercase; khi so sánh với dữ liệu cũ thì bỏ trailing dot) và check trùng với listener active toàn hệ thống → trùng thì `409`.
+  5. Nếu capability là `PATH_ONLY` hoặc `SHARED`: check tên host reserved của Default Route → vi phạm thì `400`; check xung đột exact với hostname hữu hiệu của Route Host (`DEFAULT`, `CUSTOM`) trong **cùng cluster** → xung đột thì `409`.
+  6. Resolve port/tên listener vật lý (giữ nguyên) → lưu.
+- Logic check trùng hiện tại đang dùng `findFirstByHostNameAndDelYn(input.getHostName(), "N")` — **so sánh nguyên văn**, cần thay bằng so sánh canonical (lowercase + bỏ trailing dot cả 2 vế).
+
+> **Cập nhật sau khi implement** — code thực tế khác/chi tiết hơn mô tả trên ở 3 điểm:
+> 1. Bước 5 thực tế có **3 kiểm tra** chứ không phải 2: (a) reserved host name → `400`; (b) **trùng với listener Path-capable khác trong cùng cluster** (`findActivePathCapableHostNamesByClusterId`) → `409`; (c) xung đột với hostname hữu hiệu của Route Host → `409`. Kiểm tra (b) không có trong requirement, là phần dev bổ sung.
+> 2. So sánh canonical còn **bỏ luôn tiền tố `*.`** ở cả 2 vế (`countActiveByCanonicalHostName`) — chặt hơn requirement (requirement chỉ nói lowercase + bỏ trailing dot). Hệ quả: nếu đã tồn tại listener legacy `*.awx.lgcns.com` thì **không đăng ký được** `awx.lgcns.com` mới.
+> 3. Format HOST_NAME còn chặn thêm: hostname chỉ có 1 label, địa chỉ IPv4, độ dài > 253, label > 63 ký tự, ký tự ngoài `[A-Za-z0-9-]` (nên **domain IDN/Unicode bị loại thẳng**).
+
+---
+
+**(4) POST `/v1/api/cluster/gateway-listener/update`** — Sửa listener
+
+- Input: **thêm** `listenerRouteCapability` (optional — chỉ gửi khi muốn mở rộng).
+
+```json
+{
+  "listenerId": 1,
+  "externalHttpPort": "30100",
+  "externalHttpsPort": "30443",
+  "listenerRouteCapability": "SHARED"   // ➕ THÊM MỚI (chỉ dùng để mở rộng)
+}
+```
+
+- Output: không đổi.
+- **Thay đổi logic:**
+  - Không nhận `hostName` (đã không có sẵn trong request hiện tại — giữ nguyên, đảm bảo không thêm vào).
+  - Nếu `listenerRouteCapability` được gửi và **khác** giá trị hiện tại → áp bảng chuyển đổi ở R4; không hợp lệ → `400`.
+  - Nếu là `SUBDOMAIN_ONLY` → `SHARED`: chạy kiểm tra reserved host name + xung đột hostname Route Host (R5). `PATH_ONLY` → `SHARED`: **bỏ qua** kiểm tra này.
+  - Nếu chỉ sửa external port (không gửi capability, hoặc gửi trùng giá trị hiện tại): giữ nguyên hành vi hiện tại, **không** áp validate format HOST_NAME cho dữ liệu cũ.
+  - Hiện `updateGatewayListener` đang gọi thẳng `clusterMapper.mergeUpdateGatewayListenerInputToGatewayListener` — cần đảm bảo mapper **không ghi đè** `hostName`/`protocol`/`port`/`listenerName`, và capability được set qua nhánh validate riêng chứ không merge mù.
+
+---
+
+**(5) POST `/v1/api/cluster/gateway-listener/delete`** — Xoá listener
+
+- Input/Output: không đổi.
+- **Thay đổi logic:** ngoài `routeMgmtRepository.existsByListenerId` hiện có, bổ sung kiểm tra tham chiếu từ `tae_anly_env_create_mgmt.HTTP_SUBDOMAIN_LISTENER_ID` và `tae_infer_env_network.HTTP_SUBDOMAIN_LISTENER_ID` / `HTTP_PATH_LISTENER_ID`. Có tham chiếu → `409`, không đổi dữ liệu.
+
+---
+
+**(6) POST `/v1/api/cluster/gateway/delete`** — Xoá Gateway
+
+- Input/Output: không đổi.
+- **Thay đổi logic:** hiện chỉ check `routeMgmtRepository.existsByListenerIdIn(listenerIds)`. Bổ sung kiểm tra tham chiếu môi trường cho toàn bộ listener con; vi phạm → `409` và **không** soft-delete Gateway/listener/SecurityPolicy.
+
+---
+
+**(7) POST `/v1/api/cluster/gateway-listener/get-port`** — Không thay đổi.
+
+---
+
+**Bảng lỗi tổng hợp:**
+
+| Tình huống | HTTP | Hướng xử lý |
+|---|---|---|
+| Sai format HOST_NAME (mới) | 400 | Hiển thị lỗi nhập HOST_NAME |
+| Thay đổi capability không được phép | 400 | Thông báo kiểu chuyển đổi không hợp lệ |
+| Dùng reserved host name của Default Route cho listener có Path | 400 | Thông báo không dùng được tên host này |
+| Trùng HOST_NAME active (canonical) | 409 | Hướng dẫn mở rộng listener hiện có sang `SHARED` |
+| Xung đột exact với hostname Route Host cùng cluster | 409 | Hướng dẫn gỡ Route xung đột hoặc đổi HOST_NAME |
+| Listener/Gateway đang được tham chiếu | 409 | Hướng dẫn gỡ tham chiếu trước khi xoá |
+| Listener đã xoá / không tồn tại | 404 | Hướng dẫn tải lại danh sách |
+
+### 3.3. UI Impact
+
+| Màn hình | Thay đổi |
+|---|---|
+| Danh sách listener | Thêm cột "Phương thức Route hỗ trợ" đặt cạnh cột HOST_NAME |
+| Tạo listener | Sau ô HOST_NAME, thêm mục **chọn bắt buộc** phương thức Route hỗ trợ + text hướng dẫn theo từng lựa chọn. Với `SUBDOMAIN_ONLY`, hiển thị lưu ý "có thể cần chuẩn bị certificate cho subdomain" (chỉ là **thông báo**, Admin không phán định certificate) |
+| Chi tiết listener | Hiển thị capability hiện tại; chỉ cho chọn các giá trị được phép mở rộng (`SHARED`), khoá các lựa chọn thu hẹp/chuyển ngang. HOST_NAME, protocol, tên listener vật lý, port ở chế độ read-only |
+| Xoá listener | Giữ nguyên flow xác nhận hiện tại; khi xoá thất bại vì tham chiếu → hiển thị hướng dẫn gỡ tham chiếu |
+
+Mockup/layout chi tiết được requirement ghi là sẽ soạn thành tài liệu riêng — chưa có tại thời điểm phân tích.
+
+---
+
+## 4. Architecture Decision
+
+1. **Lưu capability bằng cột enum-string thay vì 2 cờ boolean (`supportHost`/`supportPath`)**
+   Requirement chỉ định rõ 3 giá trị lưu trong DB. Dùng chuỗi enum giúp giá trị đọc được trực tiếp khi truy vấn DB, dễ đối chiếu với Portal, và chặn được tổ hợp vô nghĩa (cả 2 cờ đều false). Ở tầng Java nên khai báo một enum riêng (kiểu `ListenerRouteCapability`) đặt cạnh `DomainType` trong `business/cluster/model`, kèm hàm kiểm tra "có cung cấp Path không" và hàm kiểm tra chuyển đổi hợp lệ, để logic quy tắc tập trung một chỗ.
+
+2. **Chặn trùng HOST_NAME ở tầng application, không dùng unique constraint DB**
+   Requirement chỉ định rõ: không thêm ràng buộc unique mới ở tầng DB. Lý do: dữ liệu cũ có thể chứa các giá trị vi phạm chuẩn canonical, thêm unique index sẽ làm migration fail; ngoài ra `DEL_YN = 'Y'` khiến unique phải là partial index, không phải DB nào cũng hỗ trợ đồng nhất. Đánh đổi: có race condition khi 2 request tạo cùng lúc — chấp nhận trong scope này (requirement ghi rõ không dùng distributed lock).
+
+3. **Chỉ chuẩn hoá lowercase cho giá trị nhập mới, còn khi so sánh với dữ liệu cũ mới bỏ trailing dot**
+   Đúng theo định nghĩa canonical trong requirement. Ý nghĩa thực tế: giá trị lưu xuống DB giữ dạng lowercase của input, không "sửa" dữ liệu cũ; trailing dot chỉ được bỏ ở **thời điểm so sánh** để dữ liệu legacy dạng `awx.lgcns.com.` vẫn được coi là trùng.
+
+4. **Validate format HOST_NAME chỉ ở luồng create, không ở luồng read/update**
+   Đây là quyết định quan trọng để dữ liệu wildcard cũ không bị "vỡ". Không đặt validate ở tầng entity/DTO chung (vì DTO đọc và ghi cùng dùng chung model), mà đặt tại nhánh xử lý create trong service (hoặc annotation trên riêng `CreateGatewayListenerRequest`, **không** đặt trên `UpdateGatewayListenerRequest`).
+
+5. **Bỏ qua kiểm tra xung đột khi mở rộng `PATH_ONLY` → `SHARED`**
+   Listener đó vốn đã cung cấp Path, nên tập Route Path hiện có đã hợp lệ; chạy lại kiểm tra chỉ tạo rủi ro chặn nhầm listener đang chạy bình thường. Đây là chỉ định trực tiếp của requirement, không phải suy diễn.
+
+6. **Kiểm tra tham chiếu môi trường bằng truy vấn tồn tại (`exists`) riêng thay vì join entity**
+   Các cột `HTTP_SUBDOMAIN_LISTENER_ID` / `HTTP_PATH_LISTENER_ID` **hiện chưa được map trong entity Admin BE** (`AnlyEnvCreateMgmt`, `InferEnvNetwork` không có field này). Nên bổ sung field + method `existsBy...` trên repository tương ứng (hoặc native query `exists`) thay vì dựng quan hệ JPA, để tránh ảnh hưởng tới các luồng đang dùng 2 entity này và giữ chi phí truy vấn thấp.
+
+7. **Giữ nguyên toàn bộ path và quyền API**
+   Requirement chỉ định rõ không thêm/xoá API. FE chỉ cần cập nhật payload, không phải đổi endpoint → giảm rủi ro phá vỡ tích hợp hiện có với Portal.
+
+---
+
+## 5. Restrictions
+
+- `HOST_NAME` **không sửa được** sau khi tạo.
+- Capability chỉ được **mở rộng** sang `SHARED`; không thu hẹp, không chuyển ngang giữa 2 loại chuyên dụng.
+- Không được có từ 2 listener active trở lên cùng canonical `HOST_NAME`, trên toàn hệ thống (mọi Gateway, mọi cluster).
+- HOST_NAME wildcard cũ **không** bị coi là vi phạm quy tắc nhập mới.
+- Admin Portal **không** tạo/tạo lại Route, không chọn listener cho môi trường, không quản lý Custom Route.
+- Admin Portal **không** phán định trạng thái certificate, loại certificate, hay tính phù hợp của `certificateRefs`.
+- Không thêm ràng buộc khớp `protocol` / `sectionName` của Gateway vật lý vào capability.
+- Việc chặn trùng dựa trên "đọc rồi ghi" ở tầng application — **không có** unique constraint DB và **không có** distributed lock trong phạm vi ticket này.
+- Kiểm tra xung đột hostname chỉ áp dụng cho Route loại `DEFAULT` và `CUSTOM`; Route loại `TEST` và vòng đời upgrade của nó không bị áp dụng.
+
+---
+
+## 6. Further Considerations
+
+**Edge case / trường hợp biên cần lưu ý:**
+
+1. **Race condition khi tạo trùng HOST_NAME:** hai request tạo cùng HOST_NAME gần như đồng thời có thể cùng vượt qua bước check và cùng lưu thành công. Requirement chấp nhận rủi ro này, nhưng nên cân nhắc đặt bước check trong cùng transaction ghi và log lại để phát hiện nếu xảy ra.
+
+2. **Listener đã soft-delete rồi tạo lại cùng HOST_NAME:** phải cho phép, vì chỉ so sánh với bản ghi active (`DEL_YN = 'N'`).
+
+3. **HOST_NAME cũ dạng wildcard khi mở rộng capability:** listener legacy đã là `SHARED` sau migration nên không thể "mở rộng" thêm → không phát sinh kiểm tra mới. Nhưng nếu có listener legacy nào không rơi vào `SHARED` (ví dụ dữ liệu tạo giữa lúc deploy), cần chắc chắn kiểm tra xung đột không làm vỡ dữ liệu wildcard.
+
+4. **Trailing dot và IDN/Punycode:** requirement chỉ nói lowercase + bỏ trailing dot. Domain quốc tế hoá (tiếng Hàn/Unicode) chưa được đề cập — nếu nhập được thì hai dạng Unicode và Punycode của cùng domain sẽ **không** bị coi là trùng (xem Open Questions Q3).
+   → **Đã chốt khi implement:** IDN bị **loại thẳng** ở bước validate format (regex chỉ nhận `[A-Za-z0-9-]`), nên tình huống trên không phát sinh. Hostname có trailing dot khi **nhập mới** cũng bị `400` (không được chuẩn hoá), trailing dot chỉ được bỏ khi **so sánh** với dữ liệu cũ.
+
+5. **Định nghĩa "hostname hữu hiệu của Route Host":** `tae_route_mgmt` trong Admin BE hiện **chỉ có** `ROUTE_NAME`, `ROUTE_NAMESPACE`, `ROUTE_TYPE`, `LISTENER_ID` — **không có cột hostname**. Nghĩa là Admin BE chưa có sẵn dữ liệu để so sánh exact, cần xác định rõ nguồn lấy (xem Open Questions Q1) — đây là điểm rủi ro lớn nhất của ticket.
+   → **Đã giải quyết khi implement:** hostname được ghép từ `tae_http_route.HOST_PREFIX` + `HOST_NAME` của listener, join qua `tae_route_mgmt` và `tae_gateway_mgmt`:
+   ```sql
+   LOWER(CONCAT(TRIM(hr.HOST_PREFIX), '.',
+         TRIM(TRAILING '.' FROM REPLACE(gl.HOST_NAME, '*.', '')))) = :hostName
+   ```
+   kèm điều kiện `gw.CLUSTER_ID = :clusterId`, `gl.DEL_YN='N'`, `gw.DEL_YN='N'`, `r.ROUTE_TYPE IN ('DEFAULT','CUSTOM')`, `HOST_PREFIX` không rỗng (`GatewayListenerReferenceRepository.countHostRouteReferencesByClusterAndHostName`). Bảng `tae_http_route` có sẵn cột `HOST_PREFIX` — thông tin thiếu ở thời điểm phân tích ban đầu.
+
+6. **Xác định "cùng cluster":** listener → `GATEWAY_ID` → `tae_gateway_mgmt.CLUSTER_ID`. Đường đi này đã có sẵn qua quan hệ `GatewayListener.gateway`, dùng được ngay.
+
+7. **Thời điểm chạy migration vs. deploy code:** nếu code mới lên trước khi cột được thêm sẽ lỗi toàn bộ API listener. Cột này do đội common DB migration phụ trách → cần thống nhất thứ tự release với team DB.
+
+8. **Xoá Gateway đang có nhiều listener:** chỉ cần 1 listener con bị tham chiếu là chặn toàn bộ. Thông báo lỗi nên nêu rõ listener nào đang bị tham chiếu để người dùng xử lý, thay vì chỉ báo chung chung như hiện tại.
+
+9. **Detail API đang trả cả listener đã xoá:** đây là bug sẵn có (`findById` không lọc `DEL_YN`), requirement lần này yêu cầu sửa — cần kiểm tra FE có đang phụ thuộc vào hành vi cũ không.
+
+10. **Migration cho bản ghi `DEL_YN = 'Y'`:** nên backfill `SHARED` cho cả bản ghi đã xoá mềm để tránh vi phạm NOT NULL khi chuyển kiểu cột.
+
+---
+
+## 7. References
+
+- Requirement gốc: "R26035 — Cải thiện cơ chế quản lý Gateway API Listener" — Confluence WIRE-Wiki, space DAP Platform, Sprint#5 Requirements (tác giả: Kim Seong-mo, chuyên viên chính, team AI Platform Core).
+- File local: `requirement-sprint-05/R26035_*.html` (tên file gốc đặt bằng tiếng Hàn)
+- Source liên quan (admin-be, branch `develop`):
+  - `interfaces/cluster/controller/ClusterController.java` (dòng ~1020–1128)
+  - `business/cluster/service/ClusterServiceImpl.java` (`retrieveGatewayListenerList`, `retrieveGatewayListenerDetails`, `createGatewayListener`, `updateGatewayListener`, `deleteGatewayListener`, `deleteGateway`)
+  - `interfaces/cluster/model/ClusterRequest.java` (`CreateGatewayListenerRequest`, `UpdateGatewayListenerRequest`)
+  - `business/cluster/model/ClusterOutput.java` (`RetrieveGatewayListenerOutput`), `ClusterInput.java`, `mapper/ClusterMapper.java`, `model/DomainType.java`
+  - `domain/cluster/entity/GatewayListener.java`, `GatewayMgmt.java`, `RouteMgmt.java`
+  - `domain/cluster/repository/GatewayListenerRepository.java`, `RouteMgmtRepository.java`
+  - `domain/resource/quota/entity/AnlyEnvCreateMgmt.java`, `domain/resource/nodeport/entity/InferEnvNetwork.java`
+- Ghi chú: repo hiện có branch remote `feature/gateway-api-listener-improve` — nên kiểm tra xem đã có phần implement nào chưa trước khi bắt đầu code.
+
+> **Cập nhật sau khi implement — nguồn tham chiếu thực tế:**
+> - **admin-be**: branch `feature/SVBPP049-2976` (Jira `SVBPP049-2976`). File mới: `domain/cluster/repository/GatewayListenerReferenceRepository.java` (3 query đếm tham chiếu + 1 query xung đột hostname Route Host), `business/cluster/model/ListenerRouteCapability.java`. `RouteMgmtRepository` **không còn được dùng** ở luồng này (dead code).
+> - **portal-backend**: branch `feature/IT250221R-4458`, module `awx-foundation` — `business/gateway/model/ListenerRouteCapability.java`, `RouteHostingType.java`, `business/gateway/service/GatewayListenerServiceImpl.validateHttpRouteListener()`, `HttpRouteService.buildHostnames()`.
+> - **Script migration**: portal-backend `schema/awx/latest/02_ddl_alter_foundation.sql`.
+
+## 8. Other
+
+**Ước lượng phạm vi thay đổi source (admin-be):**
+
+| Loại | File / nội dung |
+|---|---|
+| Entity | `GatewayListener` — thêm field capability |
+| Enum mới | `ListenerRouteCapability` (`business/cluster/model`) |
+| Repository | `GatewayListenerRepository` — thêm query check trùng canonical; `AnlyEnvCreateMgmtRepository` + repository của `InferEnvNetwork` — thêm `exists` theo listener id; `RouteMgmtRepository` — thêm query lấy Route Host cùng cluster (tuỳ kết luận Q1) |
+| DTO | `ClusterRequest` (Create/Update), `ClusterInput`, `ClusterOutput` |
+| Mapper | `ClusterMapper` — map field mới, chặn merge nhầm field read-only |
+| Service | `ClusterServiceImpl` — 5 method listener + `deleteGateway`, thêm các hàm validate |
+| Message | `message-admin_en.properties`, `message-admin_ko.properties` |
+| Test | Bổ sung unit test cho ma trận chuyển đổi capability và các nhánh validate |
+
+> **Cập nhật sau khi implement — phạm vi thực tế** (diff so với `develop`: 11 file, +565/−54):
+> - Repository: thay vì mở rộng `RouteMgmtRepository`, dev tạo **file mới** `GatewayListenerReferenceRepository` gom 4 native query (3 query đếm tham chiếu + 1 query xung đột hostname Route Host); `GatewayListenerRepository` thêm `findByListenerIdAndDelYn`, `countActiveByCanonicalHostName`, `findActivePathCapableHostNamesByClusterId`.
+> - Message: lưu ở bảng `tbl_dctnr_mgmt`, **không** phải file `.properties`. 6 message code mới đã insert đủ 4 ngôn ngữ (ko/en/ja/de) — riêng nhóm lỗi `404 listener không tồn tại` vẫn **hard-code chuỗi** `"Gateway listener not found: "` (3 vị trí), chưa có message code, chưa có câu hướng dẫn "tải lại danh sách" như requirement yêu cầu.
+> - Test: đã có 12 unit test mới; **thiếu** test hồi quy cho listener HOST_NAME dạng wildcard ở luồng update (điểm dễ vỡ nhất của requirement).
+
+**Phân loại ticket:** Improvement/Enhancement có phần phát triển mới (thêm thuộc tính quản lý mới + bộ validate mới + mở rộng kiểm tra tham chiếu) — có thể tính Function Point.
+
+---
+
+## 9. Cập nhật sau khi implement — phía Portal & UI
+
+### 9.1. Capability được enforce ở đâu bên Portal
+
+Requirement chỉ nói "Portal ghép hostname". Thực tế Portal cũng **kiểm tra capability** trước khi tạo HTTPRoute:
+
+```java
+// GatewayListenerServiceImpl.validateHttpRouteListener
+if (listener.getListenerRouteCapability() == null
+        || !listener.getListenerRouteCapability().supportsRouteHostingType(routeHostingType))
+    throw new ApiException(400, "awx.gateway.listener.capabilityMismatch");
+```
+
+`RouteHostingType` được suy ra từ chính request, không phải từ capability:
+
+```java
+RouteHostingType routeHostingType = isNotBlank(input.getHostPrefix())
+        ? RouteHostingType.SUBDOMAIN   // ghép hostPrefix vào trước HOST_NAME
+        : RouteHostingType.PATH;       // dùng nguyên HOST_NAME, phân biệt bằng requestPath
+```
+
+### 9.2. Capability ảnh hưởng thế nào tới YAML HTTPRoute
+
+**Không có field nào trong YAML tương ứng với `LISTENER_ROUTE_CAPABILITY`.** Nó chỉ là cổng chặn ở tầng ứng dụng. Field YAML thực sự thay đổi là `spec.hostnames`, do `HttpRouteService.buildHostnames()` quyết định:
+
+| Capability | Kiểu Route được phép | `spec.hostnames` sinh ra |
+|---|---|---|
+| `SUBDOMAIN_ONLY` | chỉ `SUBDOMAIN` | `["<hostPrefix>.<HOST_NAME>"]` |
+| `PATH_ONLY` | chỉ `PATH` | `["<HOST_NAME>"]` |
+| `SHARED` | cả 2 | tuỳ từng Route |
+
+`spec.parentRefs[].sectionName` lấy từ `listener.getListenerName()` (http/https) — độc lập với capability.
+
+**Lưu ý khi chuẩn bị dữ liệu test:** default route của service thường là kiểu Host-based (có host prefix), nên gán 1 service vào listener `PATH_ONLY` sẽ bị Portal từ chối với `awx.gateway.listener.capabilityMismatch`; dùng listener `SHARED` sẽ an toàn cho cả 2 kiểu.
+
+### 9.3. Hành vi UI thực tế (đã verify trên môi trường dev)
+
+| Màn hình | Hành vi |
+|---|---|
+| Tạo listener | `Listener Name` và `Port` **tự fill theo Protocol và bị disable** (BE ghi đè bằng giá trị đọc từ Gateway trên K8s, input từ FE không có tác dụng). `Supported Routing Methods` bắt buộc — chưa chọn thì **nút Create bị disable**, request không được gửi lên BE |
+| Chi tiết listener | `Protocol`, `Listener Name`, `Port`, `Hostname` read-only; dropdown `Supported Routing Methods` **chỉ hiển thị giá trị hiện tại + option được phép mở rộng** (đúng yêu cầu UI của requirement) — listener đang `Host & Path` thì dropdown bị disable hoàn toàn |
+| Xoá listener / Gateway | Nút Delete nằm trong menu `"..."` cạnh nút Update ở **màn Detail** (không có ở dòng danh sách) |
+
+**Hệ quả cho việc test:** vì UI đã khoá các option thu hẹp/chuyển ngang nên **không thao tác được** để chạm tới chốt chặn `400 awx.admin.invalidListenerCapabilityTransition` của BE qua UI — phần đó chỉ còn được phủ bởi unit test (`updateGatewayListener_RejectsDedicatedCapabilityTransition`, `updateGatewayListener_RejectsSharedCapabilityNarrowing`).
+
+---
+
+## Open Questions
+
+| # | Question | Raised By | Status | Kết luận sau khi implement |
+|---|---|---|---|---|
+| 1 | **"Hostname hữu hiệu của Route Host đang tồn tại" lấy từ đâu?** Bảng `tae_route_mgmt` phía Admin BE chỉ có `ROUTE_NAME`, `ROUTE_NAMESPACE`, `ROUTE_TYPE`, `LISTENER_ID` — không có cột hostname. Admin phải tự ghép (ví dụ `{routeName}.{hostName của listener}`), hay đọc trực tiếp HTTPRoute từ K8s, hay Portal sẽ cung cấp API/cột mới? Đây là điểm chặn để implement được R5(a). | Dev | Closed | Ghép `tae_http_route.HOST_PREFIX` + `HOST_NAME` của listener (join qua `tae_route_mgmt`, `tae_gateway_mgmt`), lọc cùng cluster + `DEL_YN=N` + `ROUTE_TYPE IN (DEFAULT, CUSTOM)`. |
+| 2 | **"Tên Host dành riêng cho Default Route" (reserved host name) cụ thể là giá trị nào?** Trong source Admin BE hiện không tìm thấy hằng số/config nào cho tên này. Là danh sách cố định, lấy từ config, hay theo cluster? | Dev | Closed (giả định của dev — BA nên confirm) | Regex áp lên label đầu: `^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?-(?:aer\|inf)[0-9]+$`, tức dạng `<tên>-aer<số>` / `<tên>-inf<số>`. |
+| 3 | **Chuẩn canonical có cần xử lý IDN/Punycode và khoảng trắng thừa không?** Requirement chỉ nói lowercase + bỏ trailing dot. Nếu không xử lý thì domain Unicode và bản Punycode tương ứng sẽ không bị coi là trùng. | Dev | Closed | IDN bị loại thẳng ở bước validate format (regex chỉ nhận `[A-Za-z0-9-]`); hostname có khoảng trắng đầu/cuối cũng bị chặn (so với `trim()`). |
+| 4 | **Khi update, `listenerRouteCapability` là bắt buộc hay optional?** Nếu FE luôn gửi giá trị hiện tại thì BE cần chấp nhận "gửi trùng giá trị cũ" là hợp lệ (no-op), không báo lỗi "không được chuyển đổi". Cần thống nhất với FE. | Dev | Closed | Optional. Gửi `null` hoặc gửi trùng giá trị hiện tại đều là no-op, không báo lỗi chuyển đổi. |
+| 5 | **Field `domainType` trong `RetrieveGatewayListenerOutput` xử lý thế nào?** Field này đang tồn tại nhưng không được set ở bất kỳ đâu (luôn null). Có nên xoá luôn trong ticket này (có thể ảnh hưởng FE), hay giữ nguyên? | Dev | Open | Chưa xử lý — API list/detail vẫn trả `"domainType": null`. |
+| 6 | **Label hiển thị 3 giá trị capability do FE hard-code hay BE trả về?** Nếu cần đa ngôn ngữ từ BE thì phải bổ sung common code / message key. | Dev | Closed | FE tự hiển thị label (đã có đủ 5 ngôn ngữ en/ko/ja/de/pl), BE chỉ trả enum. |
+| 7 | **Khi xoá Gateway/listener bị chặn, thông báo có cần nêu rõ nguồn tham chiếu (Route nào / môi trường nào) không?** Hiện tại chỉ trả message chung. | Dev | Closed | Không nêu nguồn cụ thể — dùng 1 message chung `awx.admin.listenerInUse`. |
+| 8 | **Kiểm tra tham chiếu môi trường có cần lọc theo trạng thái không?** Ví dụ môi trường đã xoá/inactive (`USE_YN = 'N'`, hoặc trạng thái deleted của `tae_anly_env_create_mgmt`) có tính là "đang tham chiếu" không? | Dev | Open | Code hiện KHÔNG lọc trạng thái: chỉ cần cột listener id khác NULL là tính "đang tham chiếu" — cần BA confirm có phải chủ ý. |
+| 9 | **Migration có set `SHARED` cho cả bản ghi `DEL_YN = 'Y'` không?** Cần để tránh lỗi khi chuyển cột sang NOT NULL. | Dev | Closed | Có. Script dùng `UPDATE ... WHERE LISTENER_ROUTE_CAPABILITY IS NULL`, không phân biệt DEL_YN. |
+| 10 | **Branch `feature/gateway-api-listener-improve` đã implement phần nào chưa?** Cần confirm để tránh làm trùng hoặc conflict. | Dev | Closed | Đã implement đầy đủ. admin-be: `feature/SVBPP049-2976`; portal-backend: `feature/IT250221R-4458`. |

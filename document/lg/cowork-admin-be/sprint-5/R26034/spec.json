@@ -1,0 +1,137 @@
+{
+  "testCases": [
+    {
+      "no": "01",
+      "labels": "R26034,Setup",
+      "source": "Suy luận từ code — cần thông tin kết nối Keycloak (CLUSTER_KEYCLOAK_URL_FROM_PORTAL, CLUSTER_KEYCLOAK_REALM) dùng chung cho các testcase R26034.",
+      "vi": {
+        "id": "UT-AWF-SVBPP049-2954-TC01-DataPreparation",
+        "step": "1. System > Cluster/System > Cluster.\n2. Trong bảng danh sách cluster, tìm dòng có Cluster = Cluster A.\n3. Click icon \"More Actions\" (3 chấm ngang \"...\") > chọn \"Properties\".\n4. Ở màn Property List, ô tìm kiếm: nhập \"CLUSTER_KEYCLOAK_URL_FROM_PORTAL\" > Search > note giá trị cột Value.\n5. Ô tìm kiếm: nhập \"CLUSTER_KEYCLOAK_REALM\" > Search > note giá trị cột Value.",
+        "testData": "Cluster A",
+        "expected": "Đã note được giá trị CLUSTER_KEYCLOAK_URL_FROM_PORTAL và CLUSTER_KEYCLOAK_REALM để dùng cho các TC sau.",
+        "description": "Chuẩn bị dữ liệu dùng chung cho toàn bộ testcase R26034: lấy thông tin kết nối Keycloak của Cluster A."
+      },
+      "en": {
+        "id": "UT-AWF-SVBPP049-2954-TC01-DataPreparation",
+        "step": "1. System > Cluster/System > Cluster.\n2. In the cluster table, find the row where Cluster = Cluster A.\n3. Click the \"More Actions\" icon (horizontal \"...\") > select \"Properties\".\n4. On the Property List screen, search box: enter \"CLUSTER_KEYCLOAK_URL_FROM_PORTAL\" > Search > note the Value column.\n5. Search box: enter \"CLUSTER_KEYCLOAK_REALM\" > Search > note the Value column.",
+        "testData": "Cluster A",
+        "expected": "CLUSTER_KEYCLOAK_URL_FROM_PORTAL and CLUSTER_KEYCLOAK_REALM values are noted for use in later TCs.",
+        "description": "Prepare shared data for all R26034 test cases: get Cluster A's Keycloak connection info."
+      }
+    },
+    {
+      "no": "02",
+      "labels": "R26034",
+      "source": "Trích từ requirement mục 1.2: \"신규 등록 시 기본 인증 타입은 '헤더 키 및 베어러 인증' 으로 설정한다\", \"서비스 인증키 생성 시 Cluster Keycloak에 Client를 생성하여 인증에 사용한다\"",
+      "vi": {
+        "id": "UT-AWF-SVBPP049-2954-TC02-CreateAuthKey-DefaultBearer-KeycloakClientCreated",
+        "step": "1. System > Authorization > Service Authentication Key.\n2. Click nút \"Create\" (góc trên bên phải).\n3. Field \"Cluster\": click, chọn \"Cluster A\".\n4. Field \"Authentication Key Name\": nhập \"TC02_DefaultBearer\".\n5. Field \"Service\": click \"+ Add\" > chọn 1 service > confirm.\n6. Click nút \"Create\".\n7. Mở 1 tab trình duyệt mới, truy cập URL = giá trị CLUSTER_KEYCLOAK_URL_FROM_PORTAL đã note ở TC01.\n8. Nhập User/Password keycloak (lấy thông tin từ SA)\n9. Click \"Manage realms\" > chọn realm = giá trị CLUSTER_KEYCLOAK_REALM đã note ở TC01.\n10. Click \"Clients\" (menu bên trái) > ô Search: nhập giá trị của Authentication Key ID của bản ghi vừa tạo > Enter.",
+        "testData": "Cluster A; \nName = TC02_DefaultBearer.\n\nUser/pass keycloak console AWX001.\nportal_admin/1q2w3e4r5t",
+        "expected": "- Bước 3: field \"Authentication Type\" tự động chọn sẵn radio \"Bearer\"; radio \"Header Key\" vẫn hiển thị và chọn được bình thường (không bị ẩn/disable).\n- Bước 6: tạo thành công, record mới xuất hiện trong List.\n- Bước 10: tìm thấy bản ghi ClientID và Client name trên Keycloak, trạng thái Enabled.",
+        "description": "Verify màn Create mặc định chọn sẵn Bearer (R3), cả 2 radio Header Key/Bearer đều hiển thị bình thường, và hệ thống tạo đúng Client tương ứng trên Cluster Keycloak."
+      },
+      "en": {
+        "id": "UT-AWF-SVBPP049-2954-TC02-CreateAuthKey-DefaultBearer-KeycloakClientCreated",
+        "step": "1. System > Authorization > Service Authentication Key.\n2. Click the \"Create\" button (top right).\n3. \"Cluster\" field: click, select \"Cluster A\".\n4. \"Authentication Key Name\" field: enter \"TC02_DefaultBearer\".\n5. \"Service\" field: click \"+ Add\" > select 1 service > confirm.\n6. Click the \"Create\" button.\n7. Open a new browser tab, go to the URL = the CLUSTER_KEYCLOAK_URL_FROM_PORTAL value noted in TC01.\n8. Enter the Keycloak User/Password (get the info from SA)\n9. Click \"Manage realms\" > select the realm = the CLUSTER_KEYCLOAK_REALM value noted in TC01.\n10. Click \"Clients\" (left menu) > Search box: enter the Authentication Key ID value of the just-created record > Enter.",
+        "testData": "Cluster A; \nName = TC02_DefaultBearer.\n\nKeycloak console user/pass for AWX001.\nportal_admin/1q2w3e4r5t",
+        "expected": "- Step 3: \"Authentication Type\" field auto-selects the \"Bearer\" radio; \"Header Key\" radio is still shown and selectable normally (not hidden/disabled).\n- Step 6: creation succeeds, new record appears in the List.\n- Step 10: the ClientID and Client name record is found on Keycloak, status Enabled.",
+        "description": "Verify the Create screen defaults to Bearer (R3), both Header Key/Bearer radios are shown normally, and the system creates the corresponding Client on the Cluster Keycloak."
+      }
+    },
+    {
+      "no": "03",
+      "labels": "R26034",
+      "source": "Trích từ requirement mục 4 (initial SQL comment): \"N = HeaderKey / HeaderKey&BearerAuth 모두 선택 가능 (기존 고객사)\"; mục 1.2: \"Header Key 인증이 비활성화되더라도 기존에 등록된 Header Key 인증 서비스는 조회, 수정, 삭제 등 기존 기능을 모두 지원해야 한다\" — Header Key luôn cho phép chọn ở mọi cluster, không ràng buộc.",
+      "vi": {
+        "id": "UT-AWF-SVBPP049-2954-TC03-CreateAuthKey-HeaderKeyType",
+        "step": "1. System > Authorization > Service Authentication Key.\n2. Click nút \"Create\".\n3. Field \"Cluster\": chọn \"Cluster A\".\n4. Field \"Authentication Key Name\": nhập \"TC03_HeaderKey\".\n5. Field \"Authentication Type\": chọn radio \"Header Key\".\n6. Field \"Service\": click \"+ Add\" > chọn 1 service > xác nhận.\n7. Click nút \"Create\".",
+        "testData": "Cluster A; \nName = TC03_HeaderKey; \nType = Header Key",
+        "expected": "- Bước 5: radio \"Header Key\" chọn được bình thường.\n- Bước 7: tạo thành công, record mới xuất hiện trong List.",
+        "description": "Verify vẫn tạo được Service Authentication Key với Type = Header Key bình thường, không bị ràng buộc theo cluster nào (regression)."
+      },
+      "en": {
+        "id": "UT-AWF-SVBPP049-2954-TC03-CreateAuthKey-HeaderKeyType",
+        "step": "1. System > Authorization > Service Authentication Key.\n2. Click the \"Create\" button.\n3. \"Cluster\" field: select \"Cluster A\".\n4. \"Authentication Key Name\" field: enter \"TC03_HeaderKey\".\n5. \"Authentication Type\" field: select the \"Header Key\" radio.\n6. \"Service\" field: click \"+ Add\" > select 1 service > confirm.\n7. Click the \"Create\" button.",
+        "testData": "Cluster A; \nName = TC03_HeaderKey; \nType = Header Key",
+        "expected": "- Step 5: \"Header Key\" radio is selectable normally.\n- Step 7: creation succeeds, new record appears in the List.",
+        "description": "Verify Service Authentication Key with Type = Header Key can still be created normally, with no cluster-based restriction (regression)."
+      }
+    },
+    {
+      "no": "04",
+      "labels": "R26034",
+      "source": "Trích từ requirement mục 1.2: \"Header Key 인증이 비활성화되더라도 기존에 등록된 Header Key 인증 서비스는 조회, 수정, 삭제 등 기존 기능을 모두 지원해야 한다\"",
+      "vi": {
+        "id": "UT-AWF-SVBPP049-2954-TC04-UpdateAuthKey-SwitchAuthType",
+        "step": "1. System > Authorization > Service Authentication Key.\n2. Trong bảng danh sách, click vào record \"TC02_DefaultBearer\" để mở màn Update.\n3. Field \"Authentication Type\": chọn radio \"Header Key\".\n4. Click nút \"Update\".",
+        "testData": "Record TC02_DefaultBearer trên Cluster A, đổi Type từ Bearer sang Header Key",
+        "expected": "- Bước 3: radio \"Header Key\" chọn được bình thường.\n- Bước 4: update thành công.\n- Mở lại record: Type = Header Key.",
+        "description": "Verify màn Update cho phép đổi Authentication Type tự do giữa Header Key/Bearer."
+      },
+      "en": {
+        "id": "UT-AWF-SVBPP049-2954-TC04-UpdateAuthKey-SwitchAuthType",
+        "step": "1. System > Authorization > Service Authentication Key.\n2. In the list, click the \"TC02_DefaultBearer\" record to open the Update screen.\n3. \"Authentication Type\" field: select the \"Header Key\" radio.\n4. Click \"Update\".",
+        "testData": "Record TC02_DefaultBearer on Cluster A, change Type from Bearer to Header Key",
+        "expected": "- Step 3: \"Header Key\" radio is selectable normally.\n- Step 4: update succeeds.\n- Reopen the record: Type = Header Key.",
+        "description": "Verify the Update screen allows freely switching Authentication Type between Header Key/Bearer."
+      }
+    },
+    {
+      "no": "05",
+      "labels": "R26034",
+      "source": "Trích từ requirement mục 1.2: \"서비스 목록 조회 시 KL 모듈의 서비스도 검색 및 선택할 수 있어야 한다\"",
+      "vi": {
+        "id": "UT-AWF-SVBPP049-2954-TC05-CreateAuthKey-ServicePopup-ShowKLModule",
+        "step": "Pre-condition: Cluster A có ít nhất 1 service module Hub và 1 service module Knowledge Lake.\n1. System > Authorization > Service Authentication Key.\n2. Click nút \"Create\".\n3. Field \"Cluster\": chọn \"Cluster A\".\n4. Field \"Service\": click \"+ Add\".\n5. Click dropdown \"Module\".\n6. Chọn option \"All\".",
+        "testData": "",
+        "expected": "- Bước 5: dropdown hiển thị 3 option: All, Hub và Knowledge Lake.\n- Bước 6: kết quả hiển thị các bản ghi của cả Hub và Knowledge Lake; cột \"Module\" hiển thị đúng Hub/Knowledge Lake cho từng service.",
+        "description": "Verify popup chọn Related Service ở màn Create trả về cả service module Hub và KL."
+      },
+      "en": {
+        "id": "UT-AWF-SVBPP049-2954-TC05-CreateAuthKey-ServicePopup-ShowKLModule",
+        "step": "Pre-condition: Cluster A has at least 1 Hub module service and 1 Knowledge Lake module service.\n1. System > Authorization > Service Authentication Key.\n2. Click \"Create\".\n3. \"Cluster\" field: select \"Cluster A\".\n4. \"Service\" field: click \"+ Add\".\n5. Click the \"Module\" dropdown.\n6. Select the \"All\" option.",
+        "testData": "",
+        "expected": "- Step 5: dropdown shows 3 options: All, Hub and Knowledge Lake.\n- Step 6: results show records from both Hub and Knowledge Lake; \"Module\" column correctly shows Hub/Knowledge Lake per service.",
+        "description": "Verify the Related Service selection popup on the Create screen returns both Hub and KL module services."
+      }
+    },
+    {
+      "no": "06",
+      "labels": "R26034,Regression",
+      "source": "Trích từ requirement mục 1.2: \"Header Key 인증이 비활성화되더라도 기존에 등록된 Header Key 인증 서비스는 조회, 수정, 삭제 등 기존 기능을 모두 지원해야 한다\"; mục 7 Considerations: \"서비스 인증키 삭제 시 생성된 Cluster Keycloak Client의 삭제 여부 및 처리 정책을 정의한다\" — đối chiếu code hiện tại: xoá auth key thì xoá luôn Keycloak Client.",
+      "vi": {
+        "id": "UT-AWF-SVBPP049-2954-TC06-DeleteAuthKey-ExistingHeaderKeyRecord-KeycloakClientDeleted",
+        "step": "Pre-condition: record \"TC02_DefaultBearer\" hiện Type = Header Key (đã đổi ở TC04), Client cùng tên đã verify tồn tại trên Keycloak ở TC02.\n1. System > Authorization > Service Authentication Key.\n2. Click \"TC02_DefaultBearer\", note lại Authentication Key ID và Authentication Key Name.\n3. Click nút \"Delete\" > Confirm.\n4. Quay lại tab Keycloak Console đã login ở TC02 > click \"Clients\" (menu bên trái) > ô Search: nhập Authentication Key ID đã note ở bước 2 > Enter.",
+        "testData": "Record TC02_DefaultBearer (Type = Header Key)",
+        "expected": "- Bước 3: record biến mất khỏi List, search lại theo Authentication Key ID không còn thấy.\n- Bước 4: không tìm thấy ClientID và Client name nào tương ứng trên Keycloak.",
+        "description": "Verify chức năng Delete vẫn hoạt động bình thường với record Header Key cũ (regression), đồng thời Client tương ứng trên Cluster Keycloak cũng bị xoá theo."
+      },
+      "en": {
+        "id": "UT-AWF-SVBPP049-2954-TC06-DeleteAuthKey-ExistingHeaderKeyRecord-KeycloakClientDeleted",
+        "step": "Pre-condition: the \"TC02_DefaultBearer\" record currently has Type = Header Key (changed in TC04); its Client was verified to exist on Keycloak in TC02.\n1. System > Authorization > Service Authentication Key.\n2. Click \"TC02_DefaultBearer\", note down its Authentication Key ID and Authentication Key Name.\n3. Click \"Delete\" > Confirm.\n4. Go back to the Keycloak Console tab logged in during TC02 > click \"Clients\" (left menu) > Search box: enter the Authentication Key ID noted in step 2 > Enter.",
+        "testData": "Record TC02_DefaultBearer (Type = Header Key)",
+        "expected": "- Step 3: record is removed from the List; searching by Authentication Key ID no longer finds it.\n- Step 4: no matching ClientID and Client name is found on Keycloak.",
+        "description": "Verify the Delete function still works normally for an existing Header Key record (regression), and the corresponding Client on the Cluster Keycloak is also deleted."
+      }
+    },
+    {
+      "no": "07",
+      "labels": "R26034",
+      "source": "Suy luận từ code InferAuthKeyServiceImpl.syncKeyAuthManager/KeycloakClientServiceImpl.upsertClients — nút Sync giờ đồng bộ luôn Keycloak Client (create nếu chưa có, update nếu đã có), không chỉ Auth Manager như trước.",
+      "vi": {
+        "id": "UT-AWF-SVBPP049-2954-TC07-SyncButton-KeycloakClientUpserted",
+        "step": "1. System > Authorization > Service Authentication Key.\n2. Click vào record \"TC03_HeaderKey\", note lại Authentication Key ID.\n3. Field \"Authentication Key Name\": đổi thành \"TC07_BeforeSync\" > click nút \"Update\".\n4. Quay lại màn List > click nút \"Sync\".\n5. Mở/quay lại tab Keycloak Console đã login ở TC01 > chọn realm = giá trị CLUSTER_KEYCLOAK_REALM đã note.\n6. Click \"Clients\" (menu bên trái) > ô Search: nhập Authentication Key ID đã note ở step 2 > Enter.",
+        "testData": "Record TC03_HeaderKey trên Cluster A, đổi Name thành TC07_BeforeSync",
+        "expected": "- Bước 3: update thành công.\n- Bước 4: Sync hoàn tất, không lỗi.\n- Bước 6: tìm thấy đúng 1 bản ghi có ClientID và Client name tương ứng.",
+        "description": "Verify nút Sync đồng bộ đúng thông tin mới nhất của record lên Keycloak Client (create-or-update), không chỉ đồng bộ Auth Manager như hành vi cũ."
+      },
+      "en": {
+        "id": "UT-AWF-SVBPP049-2954-TC07-SyncButton-KeycloakClientUpserted",
+        "step": "1. System > Authorization > Service Authentication Key.\n2. Click the \"TC03_HeaderKey\" record, note down its Authentication Key ID.\n3. \"Authentication Key Name\" field: change to \"TC07_BeforeSync\" > click \"Update\".\n4. Go back to the List screen > click \"Sync\".\n5. Open/go back to the Keycloak Console tab logged in during TC01 > select the realm = the noted CLUSTER_KEYCLOAK_REALM value.\n6. Click \"Clients\" (left menu) > Search box: enter the Authentication Key ID noted in step 2 > Enter.",
+        "testData": "Record TC03_HeaderKey on Cluster A, renamed to TC07_BeforeSync",
+        "expected": "- Step 3: update succeeds.\n- Step 4: Sync completes, no error.\n- Step 6: exactly 1 record with matching ClientID and Client name is found.",
+        "description": "Verify the Sync button correctly upserts (create-or-update) the record's latest info to the Keycloak Client, not only syncing the Auth Manager as before."
+      }
+    }
+  ]
+}

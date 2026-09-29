@@ -1,0 +1,479 @@
+{
+  "info": {
+    "name": "R26025 - GPU Virtualization Setting",
+    "description": "API test collection for R26025 (GPU Virtualization Setting) - admin-be.\n\nSet these variables before running:\n- {{hostname}}: base URL (e.g. http://localhost:8080)\n- {{token}}: Bearer JWT token from /authenticate\n- {{clusterId}}: cluster id to test against\n- {{nodeName}}: node name to test against\n- {{profileId}}: profile id (auto-set from Create Profile response test script)\n\nRequests are ordered as a natural test flow:\n  init builtin → list → duplicate check → create MIG → create TS → detail → update →\n  configmap list/get/update → delete → node setting checks → apply MIG/TS/init → environments.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "hostname", "value": "http://localhost:8080", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "clusterId", "value": "CLU00001", "type": "string" },
+    { "key": "nodeName", "value": "node-01", "type": "string" },
+    { "key": "profileId", "value": "1", "type": "string" },
+    { "key": "profileIdTs", "value": "2", "type": "string" },
+    { "key": "migConfigmapNm", "value": "mig-parted-config", "type": "string" },
+    { "key": "tsConfigmapNm", "value": "device-plugin-config", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Profile & Configmap",
+      "item": [
+        {
+          "name": "01. Initialize Builtin GPU Virtualization Profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/profile/init",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "profile", "init" ]
+            }
+          }
+        },
+        {
+          "name": "02. View GPU Virtualization Profile List",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"profileTypeCd\": \"\",\n  \"gpuProductCd\": \"\",\n  \"profileNm\": \"\",\n  \"builtinProfileYn\": \"\",\n  \"configmapApplyYn\": \"\",\n  \"migDevicesTypeCd\": \"\",\n  \"page\": 1,\n  \"sortNum\": 10\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/profile/list",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "profile", "list" ]
+            }
+          }
+        },
+        {
+          "name": "03. Check GPU Virtualization Profile Name Duplicate",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"profileNm\": \"custom-mig-1g-5gb\",\n  \"profileTypeCd\": \"MIG\"\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/profile/duplicate",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "profile", "duplicate" ]
+            }
+          }
+        },
+        {
+          "name": "04. Create GPU Virtualization Profile (MIG)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Auto-save created MIG profileId to collection variable for downstream requests",
+                  "try {",
+                  "  const res = pm.response.json();",
+                  "  if (res && res.data) pm.collectionVariables.set('profileId', String(res.data));",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"profileTypeCd\": \"MIG\",\n  \"profileNm\": \"custom-mig-1g-5gb\",\n  \"profileDesc\": \"Custom MIG profile 1g.5gb\",\n  \"gpuProductCd\": \"GPUPRODUCT001\",\n  \"gpuMemory\": \"40\",\n  \"gpuCount\": 4,\n  \"migDevicesTypeCd\": \"ALL\",\n  \"profileDetailList\": [\n    {\n      \"deviceNo\": \"0\",\n      \"migEnabledYn\": \"Y\",\n      \"migProfileCd\": \"MIGPROFILE00101\",\n      \"migVirtCount\": 3\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/profile/create",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "profile", "create" ]
+            }
+          }
+        },
+        {
+          "name": "05. Create GPU Virtualization Profile (TS)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Auto-save created TS profileId to collection variable for downstream requests",
+                  "try {",
+                  "  const res = pm.response.json();",
+                  "  if (res && res.data) pm.collectionVariables.set('profileIdTs', String(res.data));",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"profileTypeCd\": \"TS\",\n  \"profileNm\": \"custom-ts-4x\",\n  \"profileDesc\": \"Custom Time-Slicing profile 4 replicas\",\n  \"gpuProductCd\": \"GPUPRODUCT001\",\n  \"gpuMemory\": \"40\",\n  \"gpuCount\": 4,\n  \"tsMigStrategyCd\": \"NONE\",\n  \"profileDetailList\": [\n    {\n      \"renameByDefaultYn\": \"Y\",\n      \"resourceNm\": \"nvidia.com/gpu\",\n      \"resourceReplica\": \"4\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/profile/create",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "profile", "create" ]
+            }
+          }
+        },
+        {
+          "name": "06. View GPU Virtualization Profile Detail (MIG)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"profileId\": \"{{profileId}}\",\n  \"profileTypeCd\": \"MIG\"\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/profile/get",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "profile", "get" ]
+            }
+          }
+        },
+        {
+          "name": "07. View GPU Virtualization Profile Detail (TS)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"profileId\": \"{{profileIdTs}}\",\n  \"profileTypeCd\": \"TS\"\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/profile/get",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "profile", "get" ]
+            }
+          }
+        },
+        {
+          "name": "08. Update GPU Virtualization Profile (MIG)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"profileId\": \"{{profileId}}\",\n  \"profileTypeCd\": \"MIG\",\n  \"profileNm\": \"custom-mig-1g-5gb\",\n  \"profileDesc\": \"Custom MIG profile 1g.5gb (updated)\",\n  \"gpuProductCd\": \"GPUPRODUCT001\",\n  \"gpuMemory\": \"40\",\n  \"gpuCount\": 4,\n  \"migDevicesTypeCd\": \"ALL\",\n  \"profileDetailList\": [\n    {\n      \"deviceNo\": \"0\",\n      \"migEnabledYn\": \"Y\",\n      \"migProfileCd\": \"MIGPROFILE00101\",\n      \"migVirtCount\": 7\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/profile/update",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "profile", "update" ]
+            }
+          }
+        },
+        {
+          "name": "09. View GPU Virtualization Configmap List",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/configmap/list",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "configmap", "list" ]
+            }
+          }
+        },
+        {
+          "name": "10. View GPU Virtualization Configmap YAML - MIG Current",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"configmapNm\": \"{{migConfigmapNm}}\",\n  \"profileTypeCd\": \"MIG\",\n  \"viewType\": \"current\"\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/configmap/get",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "configmap", "get" ]
+            }
+          }
+        },
+        {
+          "name": "11. View GPU Virtualization Configmap YAML - MIG Expected",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"configmapNm\": \"{{migConfigmapNm}}\",\n  \"profileTypeCd\": \"MIG\",\n  \"viewType\": \"expected\"\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/configmap/get",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "configmap", "get" ]
+            }
+          }
+        },
+        {
+          "name": "12. View GPU Virtualization Configmap YAML - TS Current",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"configmapNm\": \"{{tsConfigmapNm}}\",\n  \"profileTypeCd\": \"TS\",\n  \"viewType\": \"current\"\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/configmap/get",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "configmap", "get" ]
+            }
+          }
+        },
+        {
+          "name": "13. Update (Replace) GPU Virtualization Configmap (MIG)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"configmapNm\": \"{{migConfigmapNm}}\",\n  \"profileTypeCd\": \"MIG\"\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/configmap/update",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "configmap", "update" ]
+            }
+          }
+        },
+        {
+          "name": "14. Update (Replace) GPU Virtualization Configmap (TS)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"configmapNm\": \"{{tsConfigmapNm}}\",\n  \"profileTypeCd\": \"TS\"\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/configmap/update",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "configmap", "update" ]
+            }
+          }
+        },
+        {
+          "name": "15. Delete GPU Virtualization Profile (MIG)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"profileId\": \"{{profileId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/profile/delete",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "profile", "delete" ]
+            }
+          }
+        },
+        {
+          "name": "16. Delete GPU Virtualization Profile (TS)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"profileId\": \"{{profileIdTs}}\"\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/profile/delete",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "profile", "delete" ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Node Setting",
+      "item": [
+        {
+          "name": "01. View Node GPU Virtualization Setting",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"nodeName\": \"{{nodeName}}\"\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/node/get",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "node", "get" ]
+            }
+          }
+        },
+        {
+          "name": "02. Apply GPU Profile To Node (MIG)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"nodeName\": \"{{nodeName}}\",\n  \"profileTypeCd\": \"MIG\",\n  \"gpuProfileName\": \"all-1g.5gb\",\n  \"gpuVirtualInitYn\": false\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/node/apply",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "node", "apply" ]
+            }
+          }
+        },
+        {
+          "name": "03. Apply GPU Profile To Node (TS)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"nodeName\": \"{{nodeName}}\",\n  \"profileTypeCd\": \"TS\",\n  \"gpuProfileName\": \"custom-ts-4x\",\n  \"gpuVirtualInitYn\": false\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/node/apply",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "node", "apply" ]
+            }
+          }
+        },
+        {
+          "name": "04. Apply GPU Profile To Node (Reset / Initialize)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"nodeName\": \"{{nodeName}}\",\n  \"gpuVirtualInitYn\": true\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/node/apply",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "node", "apply" ]
+            }
+          }
+        },
+        {
+          "name": "05. View Environments Assigned To Node (by GPU_RESOURCE_TYPE)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "platformCode", "value": "AWX" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clusterId\": \"{{clusterId}}\",\n  \"nodeName\": \"{{nodeName}}\",\n  \"paramType\": \"GPU_RESOURCE_TYPE\",\n  \"paramValueList\": [\"nvidia.com/gpu\", \"nvidia.com/mig-1g.10gb\"],\n  \"envTypeCode\": \"\",\n  \"includeAuto\": true,\n  \"projectId\": \"\",\n  \"ownerId\": \"\",\n  \"statusCode\": \"\",\n  \"page\": 1,\n  \"sortNum\": 10\n}"
+            },
+            "url": {
+              "raw": "{{hostname}}/v1/api/gpu-virtual/node/environments",
+              "host": [ "{{hostname}}" ],
+              "path": [ "v1", "api", "gpu-virtual", "node", "environments" ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AWF-AN-XX R26023 – Approval Task History / Approver Change History Improvement</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; font-size: 14px; color: #172B4D; max-width: 1000px; margin: 40px auto; padding: 0 24px; line-height: 1.6; }
+  h1 { font-size: 24px; font-weight: 700; border-bottom: 2px solid #DFE1E6; padding-bottom: 8px; margin-bottom: 24px; }
+  h2 { font-size: 18px; font-weight: 700; margin-top: 32px; margin-bottom: 12px; }
+  h3 { font-size: 15px; font-weight: 700; margin-top: 24px; margin-bottom: 8px; }
+  h4 { font-size: 14px; font-weight: 600; margin-top: 16px; margin-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th { background: #F4F5F7; font-weight: 600; text-align: left; padding: 8px 12px; border: 1px solid #DFE1E6; }
+  td { padding: 8px 12px; border: 1px solid #DFE1E6; vertical-align: top; }
+  tr:nth-child(even) td { background: #FAFBFC; }
+  code { background: #F4F5F7; padding: 2px 5px; border-radius: 3px; font-family: monospace; font-size: 13px; }
+  pre { background: #F4F5F7; border: 1px solid #DFE1E6; border-radius: 4px; padding: 12px 16px; font-family: monospace; font-size: 13px; overflow-x: auto; }
+  .info-panel { background: #DEEBFF; border-left: 4px solid #0052CC; padding: 10px 16px; border-radius: 3px; margin: 12px 0; }
+  .label { display: inline-block; background: #DFE1E6; border-radius: 3px; padding: 2px 8px; font-size: 12px; font-weight: 600; margin-right: 4px; }
+  .label-blue { background: #DEEBFF; color: #0052CC; }
+  a { color: #0052CC; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .section-divider { border: none; border-top: 1px solid #DFE1E6; margin: 24px 0; }
+</style>
+</head>
+<body>
+
+<h1>AWF-AN-XX R26023 – Approval Task History / Approver Change History Improvement</h1>
+
+<table>
+  <tr>
+    <th style="width:200px">WIRE-Work Story Link</th>
+    <td><a href="https://wire.lgcns.com/confluence/spaces/BDP/pages/1552735455/R26023_%EC%8A%B9%EC%9D%B8%EC%97%85%EB%AC%B4%EC%9D%B4%EB%A0%A5+%EC%8A%B9%EC%9D%B8%EC%9E%90%EB%B3%80%EA%B2%BD%EC%9D%B4%EB%A0%A5+%EA%B0%9C%EC%84%A0">R26023 – 승인업무이력 승인자변경이력 개선</a></td>
+  </tr>
+</table>
+
+<h2>Description</h2>
+<p>Improvement of Approval Task History and Approver Change History screens to ensure history records remain visible after an approval task is deleted.</p>
+
+<h2>Change History</h2>
+<table>
+  <tr><th>Ver</th><th>Date</th><th>Author</th><th>Description</th></tr>
+  <tr><td>1.0</td><td>2025-07-01</td><td>Nguyen Khac Manh</td><td>Initial draft</td></tr>
+</table>
+
+<hr class="section-divider">
+
+<h2>1. Overview</h2>
+
+<h3>1.1. Applicable Versions</h3>
+<p>TBD</p>
+
+<h3>1.2. Summary</h3>
+<p>When an approval task is hard-deleted from <code>tae_approval_mgmt</code>, history records in <code>tae_approval_mgmt_hist</code> lose their JOIN target and become invisible on the history screens. This ticket converts the delete behavior to <strong>soft delete</strong> (<code>DEL_YN</code> flag) so that history data remains accessible after deletion.</p>
+
+<p>Key changes:</p>
+<ul>
+  <li>Add <code>DEL_YN</code> column to <code>tae_approval_mgmt</code></li>
+  <li>Change <code>deleteApproval</code> from hard delete to soft delete (<code>DEL_YN = 'Y'</code>)</li>
+  <li>Add <code>DEL_YN = 'N'</code> filter to all approval list / detail / duplicate-check queries</li>
+  <li>History queries JOIN <code>tae_approval_mgmt</code> without filtering <code>DEL_YN</code></li>
+  <li>Restore logic on re-registration: if <code>approvalId</code> exists with <code>DEL_YN = 'Y'</code>, restore instead of throwing duplicate error</li>
+</ul>
+
+<hr class="section-divider">
+
+<h2>2. Requirements</h2>
+<table>
+  <tr><th style="width:40px">No</th><th>Requirement</th></tr>
+  <tr><td>1</td><td>Deleting an approval task sets <code>DEL_YN = 'Y'</code> instead of physically removing the record</td></tr>
+  <tr><td>2</td><td>All list / detail / duplicate-check queries must include <code>DEL_YN = 'N'</code> filter</td></tr>
+  <tr><td>3</td><td>History queries JOIN <code>tae_approval_mgmt</code> without filtering <code>DEL_YN</code>, so all operations remain visible even after deletion</td></tr>
+  <tr><td>4</td><td>If <code>approvalId</code> exists with <code>DEL_YN = 'Y'</code>, restore it (<code>DEL_YN = 'N'</code>, insert history <code>NW</code>) instead of throwing a duplicate error</td></tr>
+</table>
+
+<hr class="section-divider">
+
+<h2>3. Mechanism Analysis</h2>
+
+<h3>3.1. DB Impact</h3>
+
+<table>
+  <tr><th>Table</th><th>Change</th></tr>
+  <tr><td><code>tae_approval_mgmt</code></td><td>Add <code>DEL_YN VARCHAR(1) NOT NULL DEFAULT 'N'</code> + backfill existing rows</td></tr>
+  <tr><td><code>tae_approval_mgmt_hist</code></td><td>No change</td></tr>
+  <tr><td><code>tae_approver_mgmt</code></td><td>No change</td></tr>
+  <tr><td><code>tae_approver_mgmt_hist</code></td><td>No change</td></tr>
+</table>
+
+<pre>ALTER TABLE tae_approval_mgmt ADD COLUMN DEL_YN VARCHAR(1) NOT NULL DEFAULT 'N';
+UPDATE tae_approval_mgmt SET DEL_YN = 'N';</pre>
+
+<h3>3.2. API Impact</h3>
+
+<table>
+  <tr><th style="width:340px">Endpoint</th><th>Change</th></tr>
+  <tr>
+    <td><code>POST /v1/api/approval/list</code></td>
+    <td>Add <code>DEL_YN = 'N'</code> filter to repository query. Input/output unchanged.</td>
+  </tr>
+  <tr>
+    <td><code>POST /v1/api/approval/download-list</code></td>
+    <td>Uses same query as list → inherits <code>DEL_YN = 'N'</code> filter automatically.</td>
+  </tr>
+  <tr>
+    <td><code>GET /v1/api/approval/{approvalId}</code></td>
+    <td>Add <code>DEL_YN = 'N'</code> filter → returns 404 if approval is soft-deleted.</td>
+  </tr>
+  <tr>
+    <td><code>POST /v1/api/approval/create</code></td>
+    <td>
+      New logic:<br>
+      • <code>DEL_YN = 'N'</code> → throw duplicate error (unchanged)<br>
+      • <code>DEL_YN = 'Y'</code> → restore: set <code>DEL_YN = 'N'</code>, update metadata, insert history <code>NW</code>, re-create approvers &amp; conditions<br>
+      • Not exists → create new (unchanged)
+    </td>
+  </tr>
+  <tr>
+    <td><code>POST /v1/api/approval/delete</code></td>
+    <td>Change from hard delete to soft delete: set <code>DEL_YN = 'Y'</code>, update <code>LAST_UPD_USER / LAST_UPD_TIME</code>, save. History <code>RM</code> insert unchanged.</td>
+  </tr>
+  <tr>
+    <td><code>POST /v1/api/history/approval-change/list</code></td>
+    <td>JOIN to <code>tae_approval_mgmt</code> must NOT filter <code>DEL_YN</code>. Input/output unchanged.</td>
+  </tr>
+  <tr>
+    <td><code>POST /v1/api/history/approver-change/list</code></td>
+    <td>Same as above — JOIN to <code>tae_approval_mgmt</code> must not filter <code>DEL_YN</code>. Input/output unchanged.</td>
+  </tr>
+</table>
+
+<h3>3.3. UI Impact</h3>
+<p>No UI changes. The fix is purely backend. History screens already display data correctly once backend returns proper records.</p>
+
+<hr class="section-divider">
+
+<h2>4. Architecture Decision</h2>
+
+<table>
+  <tr><th>Decision</th><th>Reason</th></tr>
+  <tr>
+    <td>Soft delete via <code>DEL_YN</code> flag on <code>tae_approval_mgmt</code></td>
+    <td>History tables use <code>APPROVAL_ID</code> as FK reference. Keeping the parent record with a flag is the minimal-impact approach — no history data migration required.</td>
+  </tr>
+  <tr>
+    <td>Restore pattern instead of re-insert on re-registration</td>
+    <td><code>approvalId</code> is deterministic (<code>APRV + clusterId + targetCd + taskCd</code>). Restoring the existing record preserves the full history chain without ID collision.</td>
+  </tr>
+  <tr>
+    <td><code>checkApprovalExists</code> checks <code>DEL_YN = 'N'</code> only</td>
+    <td>Ensures soft-deleted records are not counted as duplicates, enabling the restore flow.</td>
+  </tr>
+</table>
+
+<hr class="section-divider">
+
+<h2>5. Restrictions</h2>
+
+<table>
+  <tr><th style="width:40px">No</th><th>Item</th><th>Decision</th></tr>
+  <tr>
+    <td>1</td>
+    <td>DEL_YN filter scope</td>
+    <td><code>DEL_YN = 'N'</code> must be applied consistently to ALL approval read queries (list, detail, duplicate check). History queries are explicitly excluded.</td>
+  </tr>
+  <tr>
+    <td>2</td>
+    <td>History JOIN</td>
+    <td>History queries must NOT add <code>DEL_YN</code> filter on the <code>tae_approval_mgmt</code> JOIN — otherwise history for deleted approvals will be invisible.</td>
+  </tr>
+  <tr>
+    <td>3</td>
+    <td>Approver / Condition on restore</td>
+    <td>Approvers and conditions are hard-deleted on soft-delete. They must be re-created from input on restore. Do NOT call <code>deleteAllApprover</code> during restore (would write spurious RM history).</td>
+  </tr>
+</table>
+
+<hr class="section-divider">
+
+<h2>6. Further Considerations</h2>
+<ul>
+  <li><strong>History ordering</strong>: History screen sorts by <code>LAST_UPD_TIME</code> / <code>APPROVAL_HIST_ID</code>. Verify restore timestamps do not conflict with prior history entries.</li>
+  <li><strong>Concurrent re-registration</strong>: Two simultaneous restore requests for the same <code>approvalId</code> could cause a race condition. Consider transactional or optimistic locking.</li>
+  <li><strong><code>checkApprovalReqExists</code> guard</strong>: Confirm whether the ongoing-request guard applies to the restore flow as well.</li>
+</ul>
+
+<hr class="section-divider">
+
+<h2>7. References</h2>
+<ul>
+  <li>Requirement: <a href="https://wire.lgcns.com/confluence/spaces/BDP/pages/1552735455/R26023_%EC%8A%B9%EC%9D%B8%EC%97%85%EB%AC%B4%EC%9D%B4%EB%A0%A5+%EC%8A%B9%EC%9D%B8%EC%9E%90%EB%B3%80%EA%B2%BD%EC%9D%B4%EB%A0%A5+%EA%B0%9C%EC%84%A0">R26023 – 승인업무이력 승인자변경이력 개선</a></li>
+  <li>Entity: <code>Approval.java</code> → <code>tae_approval_mgmt</code></li>
+  <li>Service: <code>ApprovalServiceImpl.java</code> — <code>deleteApproval()</code>, <code>insertApproval()</code></li>
+  <li>Repository: <code>ApprovalRepository.java</code>, <code>ApprovalHisRepository.java</code>, <code>ApproverHisRepository.java</code></li>
+</ul>
+
+<h2>8. Other</h2>
+
+<h3>Open Questions</h3>
+<table>
+  <tr><th>#</th><th>Question</th><th>Raised By</th><th>Status</th></tr>
+  <tr>
+    <td>1</td>
+    <td>When soft-deleting an approval task, should <code>tae_approver_mgmt</code> records also be soft-deleted or hard-deleted as currently?</td>
+    <td>Dev</td>
+    <td>Open</td>
+  </tr>
+  <tr>
+    <td>2</td>
+    <td>Should <code>tae_approval_condition_mgmt</code> records be preserved on soft-delete?</td>
+    <td>Dev</td>
+    <td>Open</td>
+  </tr>
+  <tr>
+    <td>3</td>
+    <td>Should <code>GET /v1/api/approval/{approvalId}</code> return 404 for a soft-deleted approval, or return the record with <code>DEL_YN = 'Y'</code>?</td>
+    <td>Dev</td>
+    <td>Open</td>
+  </tr>
+</table>
+
+</body>
+</html>

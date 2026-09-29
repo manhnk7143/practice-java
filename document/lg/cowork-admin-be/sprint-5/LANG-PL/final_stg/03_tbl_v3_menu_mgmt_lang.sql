@@ -1,0 +1,22 @@
+-- ==== tbl_v3_menu_mgmt_lang: 21 UPDATE ====
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Faktyczne użycie zasobów', MENU_DESC = 'Faktyczne użycie zasobów', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030308' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Ogłoszenie', MENU_DESC = 'Ogłoszenie', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030401' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Klaster/System', MENU_DESC = 'Klaster/System', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030600' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Klaster', MENU_DESC = 'Klaster', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030601' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Konfiguracja systemu', MENU_DESC = 'Konfiguracja systemu', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030602' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Batch', MENU_DESC = 'Batch', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030603' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Klaster DB', MENU_DESC = 'Klaster DB', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030604' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Uprawnienia', MENU_DESC = 'Uprawnienia', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030700' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Uprawnienia', MENU_DESC = 'Uprawnienia', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030701' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Klucz uwierz. API (Deprecated)', MENU_DESC = 'Klucz uwierz. API (Deprecated)', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030702' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Zewn. klucz uwierz. API', MENU_DESC = 'Zewn. klucz uwierz. API', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030706' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Słownik', MENU_DESC = 'Słownik', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030804' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Zugriffshistorie pers. Daten', MENU_DESC = 'Zugriffshistorie pers. Daten', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030902' AND LANG = 'de';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Dostęp do danych osobowych', MENU_DESC = 'Dostęp do danych osobowych', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030902' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Historia logowań', MENU_DESC = 'Historia logowań', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030903' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Historia batchy użytkowników', MENU_DESC = 'Historia batchy użytkowników', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030904' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Historia użycia zbioru danych', MENU_DESC = 'Historia użycia zbioru danych', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030905' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Historia zmian zatwierdzeń', MENU_DESC = 'Historia zmian zatwierdzeń', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030906' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Historia zmian zatwierdzających', MENU_DESC = 'Historia zmian zatwierdzających', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030907' AND LANG = 'pl';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Quartz-Job-Verlauf', MENU_DESC = 'Quartz-Job-Verlauf', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030908' AND LANG = 'de';
+UPDATE tbl_v3_menu_mgmt_lang SET MENU_NM = 'Historia wykonywania zadań Quartz', MENU_DESC = 'Historia wykonywania zadań Quartz', LAST_UPD_USER = '1000001', LAST_UPD_TIME = NOW() WHERE MENU_ID = 'MN030908' AND LANG = 'pl';

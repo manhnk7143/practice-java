@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Start-Process \"chrome.exe\" -ArgumentList \"https://wire.lgcns.com/jira/browse/IT250221R-3802\")",
+      "Read(//c/Users/R40369/Desktop/work/admin-be/**)",
+      "Bash(./gradlew test *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" \"http://localhost:63342/admin-be/htmlReport/index.html\")",
+      "Read(//c/Users/R40369/Desktop/work/sportal/**)",
+      "Read(//c/Users/R40369/Downloads/**)",
+      "Bash(mkdir -p \"C:/Users/R40369/AppData/Local/Temp/claude/c--Users-R40369-Desktop-work-cowork-admin-be/f7697e81-a985-4d3c-9fdc-dc0cbad318df/scratchpad/R26032_images\")",
+      "Bash(node \"C:/Users/R40369/Desktop/work/cowork-admin-be/.claude/skills/awxadmin-requirement-analysis/scripts/extract-images.mjs\" --html \"C:/Users/R40369/Desktop/work/cowork-admin-be/requirement-sprint-05/R26032_권한관리 개선\\(9월\\).html\" --out \"C:/Users/R40369/AppData/Local/Temp/claude/c--Users-R40369-Desktop-work-cowork-admin-be/f7697e81-a985-4d3c-9fdc-dc0cbad318df/scratchpad/R26032_images\")",
+      "Bash(node -e ' *)",
+      "Bash(powershell -NoProfile -Command \"Test-Path 'C:\\\\Users\\\\R40369\\\\Desktop\\\\work\\\\cowork-admin-be\\\\sprint-5\\\\R26032'\")",
+      "Bash(powershell -NoProfile -Command \"New-Item -ItemType Directory -Force -Path 'C:\\\\Users\\\\R40369\\\\Desktop\\\\work\\\\cowork-admin-be\\\\sprint-5\\\\R26032' | Out-Null; Write-Output done\")",
+      "mcp__mariadb__describe_table",
+      "mcp__mariadb__execute_query",
+      "mcp__mariadb__list_databases",
+      "mcp__mariadb__list_tables"
+    ],
+    "additionalDirectories": [
+      "c:\\Users\\R40369\\Desktop\\work\\admin-be\\src\\main\\java\\com\\lgcns\\admin\\business\\resource\\sku\\service",
+      "c:\\Users\\R40369\\Desktop\\work\\admin-be\\src\\test\\java\\com\\lgcns\\admin\\business\\resource\\sku\\service"
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "mariadb"
+  ]
+}
