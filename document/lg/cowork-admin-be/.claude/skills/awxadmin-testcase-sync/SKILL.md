@@ -54,6 +54,13 @@ Nếu file chưa tồn tại, báo user tạo file theo format trên (token dạ
 - **Map theo số thứ tự TC (`TC01`, `TC02`, ...) trong Summary hiện tại trên Jira** — không map theo tên đầy đủ cũ (vì title case có thể đã đổi sau khi requirement thay đổi). Trích số `TC[0-9]+` từ summary Jira và khớp với `no` trong spec.json.
 - Test issue có trên Jira nhưng **không còn khớp case nào trong spec mới** (requirement đã bỏ logic đó) → case loại 1 (không còn hiệu lực): Jira không tô màu ô được như Excel, nên **thêm comment rõ ràng vào issue** dạng `[Claude] Case này không còn hiệu lực theo requirement mới nhất — đề nghị xem xét đóng/xoá.` và **gắn thêm label `outdated`** vào issue (không tự chuyển status/xoá issue).
 - Case trong spec chưa có Test issue tương ứng trên Jira → case loại 3 (thêm mới): báo user danh sách case cần tạo mới trên Jira (skill này không tự tạo issue mới qua API trừ khi user xác nhận muốn vậy).
+- **Khi user đồng ý tạo mới** (đã làm thực tế ở SVBPP049-3095, mẫu do user tự up: SVBPP049-3088 → 3091..3094):
+  1. Đọc 1 Test issue mẫu user đã tự up (cùng sprint) để bám format: Summary = TestCase ID, Description = 1 dòng, đúng 1 teststep EN.
+  2. `POST /rest/api/2/issue` chỉ với `project: {key: "SVBPP049"}`, `issuetype: {id: "10100"}` (Test), `summary`, `description`. **Không set `customfield_14804` (Test type)** — API báo "not on the appropriate screen"; Jira tự gán `단위테스트`.
+  3. Link: `POST /rest/api/2/issueLink` với `type.name = "Hierarchy link (WBSGantt)"`, **`inwardIssue = Story`, `outwardIssue = Test`** → story "contains" test.
+  4. Teststep: `POST /rest/zapi/latest/teststep/{issueId numeric}` với `{step, data, result}`.
+  5. Tạo **từng issue một**, verify chiều link từ phía story ngay sau issue đầu tiên rồi mới tạo tiếp; lỗi ở bước nào thì dừng, kiểm tra xem đã sinh issue thừa chưa.
+  6. Không tự chuyển status (để To Do) trừ khi user yêu cầu.
 
 ## A4 — Update từng Test issue còn hiệu lực (case loại 2)
 

@@ -36,5 +36,5 @@ build/
 ### Project ###
 /deployment/data/**
 
-/document/lg/cowork-admin-be/node_modules/
-/document/lg/cowork-admin-be/.testcase-automation
+/document/lg/cowork-admin-be/node_modules/*
+/document/lg/cowork-admin-be/.testcase-automation/**
