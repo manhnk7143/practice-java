@@ -1,314 +1,209 @@
-# R26035 — Hiểu task qua 1 flow thực tế
+# practice-java
 
-> Thay vì học khái niệm rời rạc, đi theo **một kịch bản có thật từ đầu đến cuối**, xem mỗi bước ai làm, đụng bảng nào, và R26035 thay đổi chỗ nào.
+Repo luyện tập nhiều tech stack (MySQL, PostgreSQL, Redis, Zookeeper, Resilience4j, Kafka, Prometheus/Grafana...) trong **một** Spring Boot app.
+Mỗi công nghệ / kịch bản là một **lab** bật–tắt bằng Spring profile, nên chỉ cần chạy đúng những container mà bài đang luyện cần.
 
-**Bối cảnh giả định:** khách hàng mới, domain `awx.lgcns.com`, cluster `HYB001`.
-
----
-
-## PHẦN 0 — GIẢI THÍCH KIỂU KHÔNG KỸ THUẬT
-
-Hình dung hệ thống như **một khu đô thị**, mỗi môi trường/dịch vụ là **một hộ dân** cần có địa chỉ để khách tìm tới.
-
-| Trong hệ thống | Ví von |
-|---|---|
-| Cluster | Khu đô thị |
-| Gateway | Cổng chính + bảo vệ của khu |
-| Listener | Quầy tiếp đón ở cổng, giữ **tên khu** để cấp địa chỉ |
-| `HOST_NAME` | Tên khu, ví dụ *"Khu Awx"* |
-| HTTPRoute | Tấm biển địa chỉ của một hộ cụ thể |
-| Certificate | Giấy chứng nhận địa chỉ đó là thật |
-
-### Có 2 cách đánh địa chỉ cho các hộ
-
-**Cách 1 — mỗi hộ một nhà mặt phố riêng** (Host-based)
-```
-Nhà Simulation, Khu Awx    →  simulation.awx.lgcns.com
-Nhà Dev-test,   Khu Awx    →  dev-test.awx.lgcns.com
-```
-
-**Cách 2 — tất cả ở chung một toà, phân biệt bằng số phòng** (Path-based)
-```
-Khu Awx, phòng 001         →  awx.lgcns.com/path001
-Khu Awx, phòng 002         →  awx.lgcns.com/path002
-```
-
-### Vấn đề khiến BA phải làm ticket này
-
-Giấy chứng nhận địa chỉ (certificate) có 2 loại, và **không loại nào phủ được cả hai cách trên**:
-
-- Giấy loại A: chứng nhận **"mọi nhà mặt phố trong Khu Awx"** → dùng được cho cách 1, **không** dùng được cho chính "Khu Awx"
-- Giấy loại B: chứng nhận **"Khu Awx"** → dùng được cho cách 2
-
-Trước đây hệ thống cho một quầy tiếp đón cấp **cả hai kiểu địa chỉ cùng lúc** mà không hỏi han gì. Khách chỉ xin một loại giấy → tới lúc có người ghé thăm mới phát hiện **địa chỉ không có giấy chứng nhận** → khách không vào được.
-
-### R26035 làm gì
-
-Bắt quầy tiếp đón **khai báo trước** mình cấp kiểu địa chỉ nào — *chỉ nhà mặt phố*, *chỉ số phòng*, hay *cả hai* — để khách biết đường xin đúng giấy ngay từ đầu.
-
-Kèm thêm 3 luật cho chặt chẽ:
-1. **Không hai quầy trùng tên khu** — dễ loạn địa chỉ
-2. **Không cấp địa chỉ đã có người ở** — tránh hai nhà cùng một địa chỉ
-3. **Không dỡ quầy khi còn hộ đang dùng địa chỉ do quầy đó cấp**
-
-> Phần mình code (Admin BE) chỉ là **quyển sổ ghi chép của quầy tiếp đón** — kiểm tra khai báo có hợp lệ không rồi ghi sổ. Việc dựng cổng, làm biển địa chỉ, xin giấy chứng nhận là của người khác.
+- Java 21, Spring Boot 4.0.1, Maven
+- Docker Compose v2.20+ (dùng `profiles` và `depends_on.required`)
 
 ---
 
-## PHẦN 1 — FLOW THỰC TẾ, 6 BƯỚC
-
-### Bước 0 — DevOps dựng Gateway trên cluster
-
-DevOps viết file YAML và apply lên K8s:
-
-```yaml
-kind: Gateway
-metadata: { name: envoy-gw, namespace: envoy-gw }
-spec:
-  listeners:
-    - { name: http,  protocol: HTTP,  port: 80 }
-    - { name: https, protocol: HTTPS, port: 443, tls: { certificateRefs: [...] } }
-```
-
-Từ giờ cluster có "cửa khẩu" tên `envoy-gw`, mở port 80 và 443.
-
-> **Admin BE không tham gia bước này.** Gateway phải có sẵn trên cluster trước.
-
----
-
-### Bước 1 — Admin đăng ký Gateway đó vào hệ thống
-
-System Administrator vào màn Gateway Controller, nhập tên + namespace của Gateway.
-
-| | |
-|---|---|
-| **API** | `POST /v1/api/cluster/gateway/create` |
-| **Code** | `ClusterServiceImpl.createGateway()` |
-| **Làm gì** | Gọi `KubernetesClient.readGatewayConfig()` để **kiểm tra Gateway có thật trên cluster không** → nếu có thì ghi 1 dòng vào `tae_gateway_mgmt` |
-| **Ghi DB** | `tae_gateway_mgmt` (`CLUSTER_ID`, `GATEWAY_NAME`, `GATEWAY_NAMESPACE`) |
-| **Có tạo gì trên cluster không** | **Không.** Chỉ đọc để verify. (Riêng SecurityPolicy nếu bật thì mới ghi lên cluster) |
-
-**Đây là điểm mấu chốt:** Admin chỉ **"đăng ký tham chiếu"** tới Gateway có sẵn, chứ không tạo Gateway.
-
----
-
-### Bước 2 — Admin đăng ký "listener logic" ⭐ CHỖ R26035 SỬA NHIỀU NHẤT
-
-System Administrator nhập `HOST_NAME = awx.lgcns.com` và bấm lưu.
-
-| | |
-|---|---|
-| **API** | `POST /v1/api/cluster/gateway-listener/create` |
-| **Code** | `ClusterServiceImpl.createGatewayListener()` |
-| **Ghi DB** | `tae_gateway_listener` |
-
-Code làm 2 việc:
-1. Gọi `readGatewayConfig()` → lấy về port và tên listener vật lý → ghép thành `PORT = "80/443"`, `LISTENER_NAME = "http/https"` (hàm `buildListenerResolved`)
-2. Ghi 1 dòng vào `tae_gateway_listener`
-
-**Cần hiểu rõ `HOST_NAME` là gì:**
-
-Nó **không phải** hostname của listener vật lý trên K8s. Bằng chứng: class `GatewayLookup.Listener` mà code dùng để đọc Gateway **chỉ có `name`, `port`, `protocol`, `tls` — không có field `hostname`**.
-
-`HOST_NAME` là **domain đại diện** — nguyên liệu để **Portal** sau này ghép ra hostname thật cho từng môi trường.
-
-> **Không có gì được tạo trên Kubernetes ở bước này.** Chỉ là 1 dòng trong DB.
-
----
-
-### Bước 3 — User tạo môi trường phân tích (Portal làm)
-
-User vào Portal, tạo môi trường mới, chọn listener vừa đăng ký ở bước 2.
-
-| | |
-|---|---|
-| **Ai làm** | **Portal**, không phải Admin BE |
-| **Ghi DB** | `tae_anly_env_create_mgmt.HTTP_SUBDOMAIN_LISTENER_ID` = ID listener vừa chọn |
-
-> Với dịch vụ inference thì tương tự nhưng ghi vào `tae_infer_env_network.HTTP_SUBDOMAIN_LISTENER_ID` hoặc `HTTP_PATH_LISTENER_ID`.
-
-**Ghi nhớ:** đây chính là 3 cột mà R26035 bắt Admin phải **check trước khi cho xoá listener**.
-
----
-
-### Bước 4 — Portal ghép hostname và tạo HTTPRoute thật
-
-Portal lấy `HOST_NAME` từ listener, ghép với tiền tố của môi trường:
+## 1. Kiến trúc
 
 ```
-HOST_PREFIX  = "aer00010"          (mã môi trường)
-HOST_NAME    = "awx.lgcns.com"     (từ listener ở bước 2)
-                    ↓
-hostname thật = "aer00010.awx.lgcns.com"
+src/main/java/com/dev/practicejava/
+├── PracticeJavaApplication.java     ← chỉ scan package core, @Import các lab
+├── core/                            ← LUÔN bật: không phụ thuộc hạ tầng nào
+│   ├── common/                        ResponseApi, MessageEnum, Constant...
+│   ├── config/                        RestTemplate, Spring Security
+│   └── CustomSpringApplicationRunListener.java
+└── lab/                             ← mỗi package = 1 lab, chỉ bật khi profile cùng tên active
+    ├── mysql/        MysqlLab        DataSource + JPA MySQL, entity/, repository/
+    ├── postgres/     PostgresLab     DataSource + JPA Postgres, entity/, repository/
+    ├── redis/        RedisLab        RedissonClient
+    ├── zookeeper/    ZookeeperLab    Curator: distributed lock, leader election, discovery
+    ├── resilience/   ResilienceLab   Resilience4j + PaymentClient
+    ├── multithread/  MultithreadLab  @Async, thread pool
+    └── scenario/                     kịch bản kết hợp nhiều công nghệ
+        ├── idempotency/  IdempotencyLab   (cần mysql)
+        └── voucherrace/  VoucherRaceLab   (cần postgres + redis)
+
+src/main/resources/
+├── application.yml                  ← cấu hình chung + profile group, KHÔNG có kết nối nào
+├── application-node1.yml / -node2   ← tên instance + port (1001 / 1002)
+└── application-<lab>.yml            ← địa chỉ, user, password của từng hạ tầng (prefix lab.<tên>.*)
+
+docker-compose.yml                   ← mỗi service gắn profile trùng tên Spring profile
 ```
 
-Rồi Portal tạo `HTTPRoute` thật trên cluster:
+### Nguyên tắc
 
-```yaml
-kind: HTTPRoute
-spec:
-  parentRefs: [{ name: envoy-gw, sectionName: https }]
-  hostnames: [ aer00010.awx.lgcns.com ]     ← hostname vừa ghép
-  rules:
-    - matches: [{ path: { type: PathPrefix, value: / } }]
-      backendRefs: [{ name: svc-aer00010, port: 8080 }]
-```
-
-Đồng thời ghi DB:
-
-| Bảng | Nội dung |
-|---|---|
-| `tae_route_mgmt` | `LISTENER_ID`, `ROUTE_NAME`, `ROUTE_TYPE` (`DEFAULT`/`CUSTOM`/`TEST`) |
-| `tae_http_route` | `HOST_PREFIX` = `"aer00010"` |
-
-> **Admin BE không làm bước này.** Nhưng R26035 bắt Admin phải **đọc 2 bảng này** để kiểm tra xung đột.
+1. **Mỗi lab có đúng 1 class "công tắc"** `XxxLab`:
+   ```java
+   @Configuration
+   @Profile("redis")
+   @ComponentScan          // scan toàn bộ package của lab
+   public class RedisLab { ... }
+   ```
+   App chính không scan `lab/`, chỉ `@Import` các class này. Profile tắt → **toàn bộ** bean, service, controller của lab biến mất cùng lúc.
+2. **Kịch bản khai báo hạ tầng nó cần** bằng profile group trong `application.yml`:
+   ```yaml
+   spring:
+     profiles:
+       group:
+         idempotency: mysql
+         voucher-race: postgres, redis
+   ```
+3. **Docker Compose dùng cùng tên profile** → `docker compose --profile voucher-race up -d` chỉ chạy postgresql + redis.
+4. **Không lab nào được bật mặc định.** Chỉ `node1` → app khởi động được mà không cần container nào.
+5. Auto-config DataSource / Hibernate / JPA của Spring Boot bị `exclude` trong `application.yml`; mỗi lab DB tự tạo DataSource, EntityManagerFactory, TransactionManager riêng (`mysqlTransactionManager`, `postgresTransactionManager`).
 
 ---
 
-### Bước 5 — User truy cập URL
+## 2. Danh sách profile
 
-```
-Trình duyệt gõ  https://aer00010.awx.lgcns.com/api/abc
-   │
-   │ (1) DNS: "aer00010.awx.lgcns.com" → IP cluster
-   │     ⚠ Cần bản ghi wildcard *.awx.lgcns.com thì subdomain mới resolve được
-   ▼
-   │ (2) Bắt tay TLS trên port 443
-   │     ⚠ Certificate phải phủ được "aer00010.awx.lgcns.com"
-   ▼
-Gateway envoy-gw
-   │ (3) Đọc header Host + path → tìm HTTPRoute khớp
-   ▼
-HTTPRoute (tạo ở bước 4)  →  Service  →  Pod  →  app
-```
-
-**Hai chỗ có chữ ⚠ chính là lý do đẻ ra R26035** — xem Phần 2.
-
----
-
-### Bước 6 — Admin muốn xoá listener
-
-| | |
-|---|---|
-| **API** | `POST /v1/api/cluster/gateway-listener/delete` |
-| **Code** | `ClusterServiceImpl.deleteGatewayListener()` |
-| **Vấn đề cũ** | Chỉ check `tae_route_mgmt` → listener đang được môi trường ở **bước 3** dùng vẫn **xoá lọt** |
-| **R26035** | Phải check thêm `tae_anly_env_create_mgmt` và `tae_infer_env_network` |
-
----
-
-## PHẦN 2 — VÌ SAO CẦN R26035?
-
-Ở **bước 2**, listener `awx.lgcns.com` hiện đang cho dùng cả 2 kiểu URL cùng lúc:
-
-| Kiểu | URL sinh ra | Cert cần có |
+| Profile | Bật trong app | Container (`docker compose --profile ...`) |
 |---|---|---|
-| **Host-based** (subdomain) | `aer00010.awx.lgcns.com` | `*.awx.lgcns.com` |
-| **Path-based** | `awx.lgcns.com/path0001` | `awx.lgcns.com` |
+| `node1` / `node2` | tên instance, port 1001 / 1002 | — |
+| `mysql` | `lab/mysql` | mysql |
+| `postgres` | `lab/postgres` | postgresql |
+| `redis` | `lab/redis` | redis |
+| `zookeeper` | `lab/zookeeper` | zookeeper |
+| `resilience` | `lab/resilience` | — |
+| `multithread` | `lab/multithread` | — |
+| `idempotency` | `lab/scenario/idempotency` + tự bật `mysql` | mysql |
+| `voucher-race` | `lab/scenario/voucherrace` + tự bật `postgres`, `redis` | postgresql, redis |
+| `kafka` | `lab/kafka`: ProducerFactory, KafkaTemplate, ConsumerFactory, topic `practice-topic` (3 partition) | kafka, kafka-ui |
+| `practice-kafka` | `lab/scenario/practicekafka` (API produce/consume) + tự bật `kafka` | kafka, kafka-ui |
+| `monitoring` | — | prometheus, grafana, các exporter |
+| `all` | — | toàn bộ container |
 
-Vấn đề: **wildcard cert `*.awx.lgcns.com` KHÔNG phủ chính `awx.lgcns.com`**. Đây là quy tắc của TLS, không phải lỗi hệ thống.
+### Port
 
-→ Khách dùng cả 2 kiểu mà chỉ chuẩn bị 1 cert → tới **bước 5(2)** mới phát hiện lỗi TLS. Hệ thống trước giờ **không cảnh báo gì**.
-
-**Giải pháp của R26035:** bắt listener khai báo trước ở bước 2 rằng nó nhận kiểu Route nào:
-
-| Giá trị | Nghĩa | Cert khách cần chuẩn bị |
+| Service | Port trên máy | Ghi chú |
 |---|---|---|
-| `SUBDOMAIN_ONLY` | Chỉ Host-based | `*.awx.lgcns.com` |
-| `PATH_ONLY` | Chỉ Path-based | `awx.lgcns.com` |
-| `SHARED` | Cả hai | **Cả hai** |
-
-> Admin **chỉ ghi nhận ý định và hiển thị lưu ý**, không kiểm tra cert có đủ hay không — requirement loại trừ rõ ràng.
+| App node1 / node2 | 1001 / 1002 | Prometheus scrape `host.docker.internal:1001` |
+| MySQL | 13306 | root / admin |
+| PostgreSQL | 15432 | postgres / admin |
+| Redis | 16379 | password: admin |
+| Zookeeper | 12181 | |
+| Kafka | 9092 | từ container khác: `kafka:29092` |
+| Kafka UI | 8088 | |
+| Prometheus | 19090 | |
+| Grafana | 13000 | admin / admin |
 
 ---
 
-## PHẦN 3 — ADMIN BE PHẢI LÀM NHỮNG GÌ
+## 3. Cách chạy
 
-### Bảng mapping: yêu cầu gốc → bước nào → làm gì
+### Bước 1 — Bật container cho bài cần luyện
 
-| Yêu cầu (requirement) | Rơi vào bước | Admin BE phải làm |
-|---|---|---|
-| Thêm `LISTENER_ROUTE_CAPABILITY` | Bước 2 | Thêm field vào entity + 4 API (list/detail/create/update). **Cột DB do đội common DB migration thêm**, không phải mình |
-| HOST_NAME mới chỉ nhận domain cố định | Bước 2 | Validate format lúc create: chặn `*`, scheme, port, path |
-| Chặn trùng HOST_NAME toàn hệ thống | Bước 2 | So sánh canonical (lowercase, bỏ dấu chấm cuối), phạm vi mọi Gateway/cluster |
-| Listener có Path không được đụng hostname Route Host | Bước 2 ↔ đọc dữ liệu bước 4 | Query `tae_route_mgmt` + `tae_http_route`, ghép `HOST_PREFIX + HOST_NAME`, so exact, chỉ xét `DEFAULT`/`CUSTOM` |
-| Không dùng reserved host name | Bước 2 | Chặn hostname dạng `<gì đó>-aer<số>` / `-inf<số>` (tên dành cho Route tự sinh ở bước 4) |
-| Capability chỉ được mở rộng | Bước 2 (update) | Chỉ cho `SUBDOMAIN_ONLY`→`SHARED` và `PATH_ONLY`→`SHARED` |
-| Chặn xoá khi còn tham chiếu | Bước 6 | Check thêm 2 bảng môi trường của bước 3 |
-| Dữ liệu cũ không bị áp ngược quy tắc | Bước 2 (update/detail) | Listener wildcard cũ vẫn xem/sửa port bình thường |
-
-### Vì sao lại có luật "listener Path phải check xung đột"?
-
-Quay lại **bước 4**: đã tồn tại hostname thật `aer00010.awx.lgcns.com`.
-
-Giờ ở **bước 2**, ai đó đăng ký listener mới `HOST_NAME = aer00010.awx.lgcns.com`, kiểu `PATH_ONLY`. Nếu cho qua, tới bước 4 sẽ có **2 HTTPRoute giành nhau 1 hostname**:
-
-```
-Route cũ:  hostname = aer00010.awx.lgcns.com , path Prefix "/"          ← 1 ký tự
-Route mới: hostname = aer00010.awx.lgcns.com , path Prefix "/path0001"  ← 9 ký tự
+```bash
+docker compose --profile voucher-race up -d
+docker compose --profile voucher-race --profile monitoring up -d   # nhiều profile
+docker compose --profile all up -d                                 # tất cả
+docker compose --profile voucher-race down                         # tắt: phải truyền lại đúng profile
 ```
 
-**Chuyện gì xảy ra khi 2 Route cùng hostname?** Gateway API **không loại bỏ cái nào** — nó gộp cả hai lại rồi mới xét từng request. Quy tắc chọn: Exact path thắng Prefix, và giữa các Prefix thì **prefix dài hơn thắng**.
+### Bước 2 — Chạy app
 
-| Request | Đi về đâu |
+App **bắt buộc** chạy với `-Duser.timezone=UTC` (xem [mục 4](#4-timezone-utc)).
+
+**IntelliJ**
+
+1. Run → Edit Configurations → `PracticeJavaApplication`
+2. **Active profiles**: `node1,voucher-race` (luôn để `node1` / `node2` đầu tiên)
+3. Modify options → **Add VM options** → `-Duser.timezone=UTC`
+4. (Nên) tích **Store as project file** để lưu cấu hình vào `.run/` và commit được
+
+Muốn thử leader election 2 node: tạo thêm config `node2,zookeeper` và chạy song song với `node1,zookeeper`.
+
+**Maven**
+
+```bash
+mvn spring-boot:run \
+  -Dspring-boot.run.profiles=node1,voucher-race \
+  -Dspring-boot.run.jvmArguments="-Duser.timezone=UTC"
+
+mvn test -DargLine="-Duser.timezone=UTC"
+```
+
+**Jar**
+
+```bash
+mvn -DskipTests package
+java -Duser.timezone=UTC -Dspring.profiles.active=node1,voucher-race -jar target/practice-java-0.0.1-SNAPSHOT.jar
+```
+
+Trong Docker: `ENV JAVA_TOOL_OPTIONS="-Duser.timezone=UTC"`.
+
+### Bước 3 — Gọi API
+
+```
+POST localhost:1001/test/ms-partten/voucher/pessimistic/{code}    voucher-race
+POST localhost:1001/test/ms-partten/idempotent                    idempotency  (header Idempotent-Key)
+GET  localhost:1001/test                                          zookeeper    (@IsLeader)
+GET  localhost:1001/test/payment-client?type=ok                   resilience
+POST localhost:1001/test/practice-thread/async                    multithread
+POST localhost:1001/test/kafka/produce                            practice-kafka  body {"key":"a","value":"hello"}
+GET  localhost:1001/test/kafka/consume?maxRecords=10&timeoutMs=10000   practice-kafka  (1 lần poll + commitSync)
+GET  localhost:1001/actuator/health
+```
+
+Gọi API của lab chưa bật → **404** (controller không được tạo) — đúng thiết kế.
+
+---
+
+## 4. Timezone UTC
+
+Toàn bộ hệ thống chạy UTC:
+
+| Thành phần | Cấu hình |
 |---|---|
-| `aer00010.awx.lgcns.com/abc` | Route **cũ** (chỉ khớp `/`) |
-| `aer00010.awx.lgcns.com/path0001` | Route **mới** — prefix dài hơn thắng |
-| `aer00010.awx.lgcns.com/path0001/xyz` | Route **mới** |
+| MySQL | `TZ: UTC`, `--default-time-zone=+00:00` |
+| PostgreSQL | `TZ: UTC`, `-c timezone=UTC -c log_timezone=UTC` |
+| Redis | `TZ: UTC` |
+| App (JVM) | `-Duser.timezone=UTC` |
 
-→ Route mới **cắt mất một nhánh đường dẫn** của route cũ (không phải chiếm sạch traffic).
+**Vì sao JVM bắt buộc phải UTC:** Windows múi giờ `SE Asia Standard Time` được Java map thành `Asia/Saigon`.
+Driver PostgreSQL gửi timezone của JVM lên server làm `TimeZone` của session, nhưng image `postgres:17.10` (tzdata 2026b, Debian 13) không còn tên cũ `Asia/Saigon` → app không mở được connection:
 
-**Nguy hiểm ở chỗ nó diễn ra im lặng:**
-- Không lỗi nào bắn ra, cả 2 Route đều `Accepted: True`
-- Chủ môi trường cũ không được báo gì — ứng dụng của họ trước đó phục vụ `/path0001` thì giờ URL đó trả về nội dung service khác
-- Khó truy vết: nhìn vào môi trường cũ thấy vẫn bình thường, phải đọc HTTPRoute của người khác mới hiểu
-- Ở tầng dữ liệu: cùng một hostname giờ thuộc **2 listener khác nhau** → mơ hồ ai là chủ, xoá listener này thì route kia ra sao
+```
+FATAL: invalid value for parameter "TimeZone": "Asia/Saigon"
+```
 
-Vì vậy chặn ngay từ bước 2 rẻ hơn nhiều so với để lọt rồi đi gỡ.
-
-> Thứ tự ưu tiên trên là **theo spec Gateway API**; hành vi thực tế của Envoy trên cluster mình **chưa được kiểm chứng**. Requirement gốc chỉ yêu cầu chặn, **không giải thích lý do** — phần cơ chế trên là suy ra từ spec.
-
-Còn `SUBDOMAIN_ONLY` **không cần check**, vì nó không phục vụ tại chính hostname đó — nó chỉ đẻ ra tên miền con bên dưới.
+Ngoài ra, nếu JVM để +07 thì `LocalDateTime.now()` và session DB vẫn là giờ +07 dù server đã đặt UTC.
 
 ---
 
-## PHẦN 4 — RANH GIỚI: AI LÀM GÌ
+## 5. Thêm lab mới
 
-| Việc | Admin BE | Portal | DevOps/K8s |
-|---|---|---|---|
-| Dựng Gateway trên cluster | | | ✅ |
-| Chuẩn bị DNS + certificate | | | ✅ (khách/DevOps) |
-| Đăng ký Gateway vào DB | ✅ | | |
-| Đăng ký listener logic + validate | ✅ | | |
-| Chọn listener cho môi trường | | ✅ | |
-| Ghép hostname, tạo HTTPRoute thật | | ✅ | |
-| Kiểm tra cert có đủ không | ❌ ngoài phạm vi | | ✅ |
-| Kiểm tra path conflict giữa các Route | ❌ ngoài phạm vi | ✅ | |
-| Chặn xoá listener đang dùng | ✅ | | |
+Ví dụ thêm lab RabbitMQ:
 
-**Câu tóm gọn nhất:** Admin BE **không đụng gì tới Kubernetes** ngoài việc **đọc** Gateway để lấy port. Toàn bộ R26035 là **validate dữ liệu trong DB** trước khi cho ghi.
-
----
-
-## PHẦN 5 — TỰ KIỂM TRA XEM ĐÃ THẤM CHƯA
-
-1. `HOST_NAME` trong `tae_gateway_listener` là hostname của listener vật lý trên K8s — **đúng hay sai?**
-2. Gọi API tạo listener của Admin có tạo ra thứ gì trên cluster không?
-3. Hostname `aer00010.awx.lgcns.com` được ghép từ đâu, ở bước nào, do ai làm?
-4. Vì sao `SUBDOMAIN_ONLY` không cần check xung đột còn `PATH_ONLY` thì cần?
-5. Vì sao cột `LISTENER_ROUTE_CAPABILITY` không nằm trong code của mình mà vẫn chặn được release?
-
-<details>
-<summary>Đáp án</summary>
-
-1. **Sai.** Là domain đại diện của Admin. Class đọc Gateway từ K8s còn không có field `hostname`.
-2. **Không.** Chỉ đọc Gateway để lấy port/tên, rồi ghi 1 dòng DB.
-3. Ở **bước 4, do Portal làm**: `HOST_PREFIX` (`tae_http_route`) + `HOST_NAME` (listener).
-4. Vì `SUBDOMAIN_ONLY` chỉ đẻ tên miền con, không phục vụ tại chính hostname đó nên không giành hostname với Route Host nào.
-5. Vì entity khai `nullable = false` — nếu code lên trước khi đội DB thêm cột thì **toàn bộ API listener chết**. Phải chạy DB trước, code sau.
-
-</details>
+1. Thêm dependency vào `pom.xml`; nếu Spring Boot có auto-config cho nó thì `exclude` trong `application.yml` (lab tự cấu hình bằng Java config, xem `KafkaLab` / `MysqlLab`).
+2. Tạo package `lab/rabbitmq/` + class công tắc:
+   ```java
+   @Configuration
+   @Profile("rabbitmq")
+   @ComponentScan
+   public class RabbitmqLab { }
+   ```
+3. Thêm `RabbitmqLab.class` vào `@Import` trong `PracticeJavaApplication`.
+4. Cấu hình kết nối vào `application-rabbitmq.yml` (prefix `lab.rabbitmq.*`).
+5. Service trong `docker-compose.yml` thêm `profiles: [rabbitmq, all]`.
+6. Nếu là kịch bản dùng nhiều công nghệ (vd. outbox = postgres + kafka):
+   - thêm `outbox: postgres, kafka` vào `spring.profiles.group`
+   - thêm `outbox` vào `profiles` của các service tương ứng trong compose.
 
 ---
 
-> Xem tiếp: `R26035_analysis_vi.md` (phân tích requirement) · `R26035_dev-code-review-vi.md` (review code dev HQ đã viết).
+## 6. Lỗi thường gặp
+
+| Triệu chứng | Nguyên nhân / cách xử lý |
+|---|---|
+| `invalid value for parameter "TimeZone": "Asia/Saigon"` | Thiếu `-Duser.timezone=UTC` (mục 4) |
+| `Failed to initialize pool` / `Connection refused` | Bật Spring profile nhưng chưa `docker compose --profile ... up` |
+| `Could not resolve placeholder 'lab.xxx...'` | Thiếu file `application-<lab>.yml` cho lab mới |
+| API trả 404 | Lab chứa controller đó chưa được bật profile |
+| App chạy port 1998 | Quên `node1` / `node2` trong danh sách profile |
+| Prometheus không thấy app | App phải chạy port 1001 (`node1`) |

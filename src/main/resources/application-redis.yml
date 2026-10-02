@@ -1,0 +1,4 @@
+lab:
+  redis:
+    address: redis://localhost:16379
+    password: admin

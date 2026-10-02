@@ -1,0 +1,42 @@
+{
+  "testCases": [
+    {
+      "no": "01",
+      "labels": "",
+      "source": "[PASS] DEV 2026-10-02, account thường. Bước 1, 3: form Create (không lưu dữ liệu). Bước 2: image AWX-Router-Serving:1.4.0-1.4.0, dữ liệu giữ nguyên sau test.\nTrích từ requirement mục 1.2 Higher Requirements - Custom Key 입력 Validation 추가: \"허용 문자: 영문 소문자(a-z), 숫자(0-9), 하이픈(-) / 최대 길이: 15자 / 첫 글자: 영문 / 마지막 글자: 영문 또는 숫자 / 글자 구성: 숫자로만 구성할 수 없음 / 대문자: 사용불가 / 특수문자: 언더스코어(_) 등 다른 특수문자 사용 불가\". Rule \"không có --\" suy luận từ AnalysisImageServiceImpl.validateCustomConnectSolution (Dev bổ sung, K8s cấm trong tên port).",
+      "vi": {
+        "id": "UT-AWF-SVBPP049-3095-TC01-CustomKey-InvalidFormat-Rejected",
+        "step": "Bước 1. Framework Image > [Create], [Add] dòng Key = Custom, nhập Custom Key = K1, click [Create].\nBước 2. Mở Image X, đổi Custom Key = K1, click [Update].\nBước 3. Gõ hoặc paste K2 vào Custom Key.",
+        "testData": "K1:\n- 1111\n- 8000a\n- -port\n- port-\n- my--port\nK2:\n- C8000\n- c_8000\n- my port\n- abcdefghijklmnop (16 ký tự)\nImage X: image có dòng Key = Custom.",
+        "expected": "Bước 1, 2: không lưu được, Custom Key viền đỏ, hiện \"The Custom Key field format is invalid\".\nBước 3: ký tự không hợp lệ bị bỏ, tối đa 15 ký tự:\n- C8000 → 8000\n- c_8000 → c8000\n- my port → myport\n- abcdefghijklmnop → abcdefghijklmno",
+        "description": "Custom Key sai định dạng bị chặn khi Create và Edit."
+      },
+      "en": {
+        "id": "UT-AWF-SVBPP049-3095-TC01-CustomKey-InvalidFormat-Rejected",
+        "step": "Step 1. Framework Image > [Create], [Add] row Key = Custom, enter Custom Key = K1, click [Create].\nStep 2. Open Image X, change Custom Key = K1, click [Update].\nStep 3. Type or paste K2 into Custom Key.",
+        "testData": "K1:\n- 1111\n- 8000a\n- -port\n- port-\n- my--port\nK2:\n- C8000\n- c_8000\n- my port\n- abcdefghijklmnop (16 chars)\nImage X: image with a Key = Custom row.",
+        "expected": "Step 1, 2: not saved, Custom Key outlined in red, shows \"The Custom Key field format is invalid\".\nStep 3: invalid characters are dropped, max 15 chars:\n- C8000 → 8000\n- c_8000 → c8000\n- my port → myport\n- abcdefghijklmnop → abcdefghijklmno",
+        "description": "Invalid Custom Key format is rejected on Create and Edit."
+      }
+    },
+    {
+      "no": "02",
+      "labels": "",
+      "source": "[PASS] DEV 2026-10-02, account thường, image AWX-Router-Serving:1.4.0-1.4.0: my-port, a, abcdefghijklmno đều lưu được (update 200 Success); đã trả Custom Key về giá trị cũ.\nTrích từ requirement mục 1.2 Higher Requirements - Custom Key 입력 Validation 추가: \"허용 문자: 영문 소문자(a-z), 숫자(0-9), 하이픈(-) / 최대 길이: 15자 / 첫 글자: 영문 / 마지막 글자: 영문 또는 숫자\". Phần Key có sẵn không bị check suy luận từ validateCustomConnectSolution (chỉ check key không thuộc code CNTSLT).",
+      "vi": {
+        "id": "UT-AWF-SVBPP049-3095-TC02-CustomKey-ValidFormat-Saved",
+        "step": "Bước 1. Mở Image X, note Custom Key cũ, đổi Custom Key = K2, click [Update] → [Update].\nBước 2. Mở lại Image X.\nBước 3. Trả Custom Key về giá trị cũ.",
+        "testData": "K2 (khác các Custom Key khác của Image X):\n- a\n- my-port\n- abcdefghijklmno (15 ký tự)\nImage X: image có dòng Key = Custom.",
+        "expected": "Bước 1: cập nhật thành công.\nBước 2: Custom Key = K2.",
+        "description": "Custom Key đúng định dạng lưu được."
+      },
+      "en": {
+        "id": "UT-AWF-SVBPP049-3095-TC02-CustomKey-ValidFormat-Saved",
+        "step": "Step 1. Open Image X, note the old Custom Key, change Custom Key = K2, click [Update] → [Update].\nStep 2. Reopen Image X.\nStep 3. Restore the old Custom Key.",
+        "testData": "K2 (different from other Custom Keys of Image X):\n- a\n- my-port\n- abcdefghijklmno (15 chars)\nImage X: image with a Key = Custom row.",
+        "expected": "Step 1: updated successfully.\nStep 2: Custom Key = K2.",
+        "description": "Valid Custom Key is saved."
+      }
+    }
+  ]
+}

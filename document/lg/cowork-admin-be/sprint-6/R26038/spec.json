@@ -1,0 +1,80 @@
+{
+  "testCases": [
+    {
+      "no": "01",
+      "labels": "",
+      "source": "[PASS] DEV 2026-10-01, account thường. Combo và chip cùng 4 option: All, LG Electronics, CNS_DAP, LG Science Park; thiếu Company báo lỗi, không tạo Notice.\nTrích từ requirement mục 3. Screen Sketch - 검색조건: \"소속회사 검색조건 추가 / combo 로 구성 / 전체 (default)\"; 상세조회: \"최상단에 소속회사 영역 추가 / radio + chip 으로 구성 / (radio 로 구성) 전체 / 개별 / (chip로 구성) 개별 선택 시 compCd 멀티 선택가능\"",
+      "vi": {
+        "id": "UT-AWF-SVBPP049-3088-TC01-UI-CompanyDisplay",
+        "step": "Bước 1. Vào User > User, note danh sách công ty trong combo Company.\nBước 2. Vào Board > Notice, mở combo Company.\nBước 3. Xem cột Company trên Notice List.\nBước 4. Click [+ Create], xem khu vực Company.\nBước 5. Chọn Individual, click 1 chip 2 lần.\nBước 6. Không chọn chip nào, nhập các field bắt buộc khác, click [Create], rồi [Cancel].\nBước 7. Mở Detail của N1, rồi N2.",
+        "testData": "N1: Notice có Company = All.\nN2: Notice Individual, từ 2 công ty trở lên.",
+        "expected": "Bước 2: mặc định All; option = All + danh sách ở bước 1.\nBước 3: Notice All hiện \"All\"; Notice Individual hiện tên công ty, mỗi công ty 1 dòng.\nBước 4: mặc định All; chip mờ, không chọn được; danh sách chip giống bước 1.\nBước 5: chip chọn được; click lần 1 highlight, lần 2 bỏ highlight.\nBước 6: báo lỗi \"The Company field is required\", không tạo Notice.\nBước 7: N1 là All; N2 là Individual, đúng các chip đã chọn.",
+        "description": "Hiển thị và validate Company trên list, combo và form."
+      },
+      "en": {
+        "id": "UT-AWF-SVBPP049-3088-TC01-UI-CompanyDisplay",
+        "step": "Step 1. Go to User > User, note the company list in the Company combo.\nStep 2. Go to Board > Notice, open the Company combo.\nStep 3. Check the Company column on Notice List.\nStep 4. Click [+ Create], check the Company area.\nStep 5. Select Individual, click one chip twice.\nStep 6. Select no chip, fill in the other required fields, click [Create], then [Cancel].\nStep 7. Open Detail of N1, then N2.",
+        "testData": "N1: notice with Company = All.\nN2: Individual notice with 2 or more companies.",
+        "expected": "Step 2: default All; options = All + the list from step 1.\nStep 3: All notices show \"All\"; Individual notices show company names, one per line.\nStep 4: default All; chips are dimmed and not selectable; chip list same as step 1.\nStep 5: chips are selectable; 1st click highlights, 2nd click removes highlight.\nStep 6: error \"The Company field is required\", no notice is created.\nStep 7: N1 is All; N2 is Individual with the selected chips.",
+        "description": "Company display and validation on list, combo and form."
+      }
+    },
+    {
+      "no": "02",
+      "labels": "",
+      "source": "[PASS] DEV 2026-10-01, account thường. compCdList gửi lần lượt [LGE, DAP] → [LSP] → null. N1 dùng Notice cũ \"Mot_con_vit_xoe_ra_hai_cai_canh\", đã khôi phục Title (Last Modified đổi). Notice test đã xoá.\nTrích từ requirement mục 2. User Scenarios: \"(Admin) 공지사항 등록/변경 시 compCd 를 멀티로 선택할 수 있도록 변경\"",
+      "vi": {
+        "id": "UT-AWF-SVBPP049-3088-TC02-CreateUpdate-CompanyFlow",
+        "step": "Bước 1. Vào Board > Notice, click [+ Create].\nBước 2. Chọn Individual, chọn Company A, B, nhập field bắt buộc, click [Create].\nBước 3. Mở Detail Notice X, bỏ A, B, chọn C, click [Update].\nBước 4. Mở Detail Notice X, chọn All, click [Update].\nBước 5. Mở Detail N1, chỉ sửa Title, click [Update].",
+        "testData": "Company A, B, C: 3 công ty khác nhau bất kỳ.\nNotice X: Notice tạo ở bước 2, Title tự đặt (vd TC02_<ngày giờ>), Post = Unused.\nN1: Notice tạo trước khi deploy R26038.",
+        "expected": "Bước 2: tạo thành công; list và Detail hiện Company A, B (Individual).\nBước 3: list và Detail chỉ còn Company C.\nBước 4: list hiện \"All\"; Detail là All, không chip nào được chọn.\nBước 5: Title đổi; Company của N1 vẫn là All.",
+        "description": "Tạo và sửa Company: Individual, đổi công ty, về All."
+      },
+      "en": {
+        "id": "UT-AWF-SVBPP049-3088-TC02-CreateUpdate-CompanyFlow",
+        "step": "Step 1. Go to Board > Notice, click [+ Create].\nStep 2. Select Individual, select Company A, B, fill in required fields, click [Create].\nStep 3. Open Detail of Notice X, unselect A, B, select C, click [Update].\nStep 4. Open Detail of Notice X, select All, click [Update].\nStep 5. Open Detail of N1, change only Title, click [Update].",
+        "testData": "Company A, B, C: any 3 different companies.\nNotice X: notice created in step 2, own Title (e.g. TC02_<datetime>), Post = Unused.\nN1: notice created before R26038 was deployed.",
+        "expected": "Step 2: created successfully; list and Detail show Company A, B (Individual).\nStep 3: list and Detail show only Company C.\nStep 4: list shows \"All\"; Detail is All, no chip selected.\nStep 5: Title changed; Company of N1 is still All.",
+        "description": "Create and update Company: Individual, change companies, back to All."
+      }
+    },
+    {
+      "no": "03",
+      "labels": "",
+      "source": "[PASS] DEV 2026-10-01, account thường. LG Electronics: 1 kết quả; CNS_DAP: 2; CNS_DAP + Common: 1; không có Notice All khi lọc. Notice test đã xoá.\nTrích từ requirement mục 3. Screen Sketch - 검색조건: \"소속회사 검색조건 추가\". Lọc theo công ty không kèm Notice All (quyết định đã chốt).",
+      "vi": {
+        "id": "UT-AWF-SVBPP049-3088-TC03-Search-ByCompany",
+        "step": "Bước 1. Vào Board > Notice, Company = All, click [Search].\nBước 2. Company = Company A, click [Search], xem hết các trang.\nBước 3. Giữ Company A, chọn thêm Service Type X, click [Search].",
+        "testData": "Company A: công ty bất kỳ.\nN1: Notice Company = All.\nN2: Notice có Company A, Service Type X.\nN3: Notice không có Company A.",
+        "expected": "Bước 1: có cả N1, N2, N3.\nBước 2: mọi dòng có Company A; có N2, không có N1, N3; Total rows khớp số dòng.\nBước 3: mọi dòng có Company A và Service Type X.",
+        "description": "Tìm kiếm theo Company, riêng và kết hợp điều kiện khác."
+      },
+      "en": {
+        "id": "UT-AWF-SVBPP049-3088-TC03-Search-ByCompany",
+        "step": "Step 1. Go to Board > Notice, Company = All, click [Search].\nStep 2. Company = Company A, click [Search], check all pages.\nStep 3. Keep Company A, also select Service Type X, click [Search].",
+        "testData": "Company A: any company.\nN1: notice with Company = All.\nN2: notice with Company A, Service Type X.\nN3: notice without Company A.",
+        "expected": "Step 1: N1, N2, N3 are all shown.\nStep 2: every row has Company A; N2 shown, N1 and N3 not shown; Total rows matches the rows.\nStep 3: every row has Company A and Service Type X.",
+        "description": "Search by Company, alone and combined with other conditions."
+      }
+    },
+    {
+      "no": "04",
+      "labels": "",
+      "source": "[PASS] DEV 2026-10-01, account thường. All: 85 dòng = Total, 83 dòng trống Company; LG Electronics: 1 dòng = Total.\nSuy luận từ Open Question #3 (thêm cột công ty trong Excel) và NoticeServiceImpl.downloadUserNoticeList.",
+      "vi": {
+        "id": "UT-AWF-SVBPP049-3088-TC04-DownloadExcel-Company",
+        "step": "Bước 1. Vào Board > Notice (ngôn ngữ English), Company = All, click [Search], click icon Download.\nBước 2. Company = Company A, click [Search], click icon Download.",
+        "testData": "Company A: công ty có ít nhất 1 Notice.\nN1: Notice Company = All.\nN2: Notice có Company A và ít nhất 1 công ty khác.",
+        "expected": "Bước 1: có cột \"Company\" sau \"Service Type\"; số dòng = Total rows; N1 trống; N2 hiện tên công ty nối bằng dấu phẩy (vd \"CNS_DAP, LG Electronics\").\nBước 2: số dòng = Total rows; mọi dòng có Company A; không có N1.",
+        "description": "File Excel có cột Company và áp đúng điều kiện Company."
+      },
+      "en": {
+        "id": "UT-AWF-SVBPP049-3088-TC04-DownloadExcel-Company",
+        "step": "Step 1. Go to Board > Notice (English), Company = All, click [Search], click the Download icon.\nStep 2. Company = Company A, click [Search], click the Download icon.",
+        "testData": "Company A: company with at least 1 notice.\nN1: notice with Company = All.\nN2: notice with Company A and at least 1 other company.",
+        "expected": "Step 1: column \"Company\" right after \"Service Type\"; rows = Total rows; N1 is blank; N2 shows company names separated by commas (e.g. \"CNS_DAP, LG Electronics\").\nStep 2: rows = Total rows; every row has Company A; N1 not included.",
+        "description": "Excel file has the Company column and applies the Company condition."
+      }
+    }
+  ]
+}

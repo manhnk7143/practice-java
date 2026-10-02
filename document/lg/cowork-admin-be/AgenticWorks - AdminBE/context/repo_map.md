@@ -863,3 +863,6 @@ ResourceUsage ───────────── AnlyMeteringUsage / InferM
 - **KL module**: là module lớn nhất, gồm nhiều sub-domain (collection, pipeline, parser, mask, auth group, personal, project).
 - **Internal API** (`/v1/intapi/`): dùng cho giao tiếp nội bộ giữa các service, không expose ra ngoài.
 - **External Resource**: quản lý kết nối đến dịch vụ bên ngoài (LLM, embedding, OCR, reranker...).
+- **Message lỗi (`err.*`, `msg.*`)**: lưu trong DB bảng `tbl_dctnr_mgmt` (PK `DCTNR_CODE` + `LANG`, text ở `LABLE_NM`), 5 ngôn ngữ `ko/en/ja/de/pl`. Thêm key mới = DML insert đủ 5 dòng, không sửa file `.properties`.
+- **Init Data Load framework image** (`FrameworkServiceImpl.initializeFrameworkImage`): catalog ở `tae_framework_img_init_mgmt`, cột `PARAMETER_DATA` (JSON) chứa `paramList` + `connectSolutionList`; mỗi image thiếu trên cluster được tạo qua `AnalysisImageServiceImpl.insertAnalysisImage` (chung validate với API create).
+- **Connection Solution / Custom Key** (`tae_anly_env_img_cntslt_mgmt`): `CONNECT_SOLUTION_CD` không nằm trong code `CNTSLT` (`tbl_cmn_code`) → coi là Custom, BE tự set `CUSTOM_YN='Y'` (`validateCustomConnectSolution`). Check trùng code/port ở `insertAnalysisImageConnectSolution`.

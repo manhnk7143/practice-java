@@ -1,1 +1,1 @@
-org.springframework.boot.SpringApplicationRunListener=com.dev.practicejava.CustomSpringApplicationRunListener
+org.springframework.boot.SpringApplicationRunListener=com.dev.practicejava.core.CustomSpringApplicationRunListener

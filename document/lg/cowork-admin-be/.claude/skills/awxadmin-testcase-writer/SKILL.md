@@ -93,6 +93,18 @@ Tách script nhỏ theo bước để còn báo kết quả cho user; nếu 1 b�
 **6. Sau khi test, ghi kết quả ngược vào test case.**
 Mỗi case gắn nhãn `[PASS]` / `[FAIL]` / `[NOT RUN]` ở đầu cột **Nguồn Requirement/Remark**, kèm 1 dòng lý do (môi trường, data, bug). Bug phát hiện được thì mô tả: hiện trạng vs mong đợi + API/mã lỗi thật quan sát được.
 
+**7. Test validate input: mô phỏng đúng thao tác người dùng.**
+- `locator.fill()` và paste giả lập (dispatch `ClipboardEvent`/`setRangeText`) **bỏ qua bộ lọc ký tự + `maxlength` của FE** → kết quả sai. Gõ phím dùng `page.keyboard.type()`; paste dùng clipboard thật: `context.grantPermissions(['clipboard-read','clipboard-write'])` → `navigator.clipboard.writeText(v)` → `Control+V`.
+- Phân biệt 2 loại chặn và ghi vào Expected: **chặn lúc nhập** (ký tự bị bỏ/cắt — ghi rõ `nhập → giá trị còn lại`) và **chặn lúc lưu** (message lỗi dưới field — ghi đúng nguyên văn message).
+- Lỗi validate của form thường hiện **ngay dưới ô input, không có popup** → không dò popup bằng `innerText()`/`waitFor` không timeout (mỗi lần chờ 30s). Dùng `locator.count()` hoặc timeout ngắn.
+
+**8. Test giá trị sai mà không tạo/sửa dữ liệu.**
+- Case "giá trị sai bị chặn": chạy trên form **Create để trống các field bắt buộc khác** → bấm lưu chỉ hiện lỗi, không có bản ghi nào được tạo.
+- Case cần Edit/lưu thật: chỉ dùng bản ghi user chỉ định; **ghi lại giá trị gốc → test → khôi phục → mở lại xác nhận đã khôi phục**. Vòng lặp test giá trị sai phải **dừng ngay** nếu 1 giá trị không bị chặn (tránh lưu nhầm dữ liệu sai).
+- Giá trị test có thể đụng ràng buộc khác của chính bản ghi (vd trùng key với dòng khác trong cùng image) → ghi điều kiện vào TestData (`khác các ... khác của Image X`).
+
+**9. Test qua UI chỉ chứng minh FE.** Nếu thay đổi BE chưa deploy lên môi trường test (code còn ở local/branch chưa merge), FE luôn chặn trước nên request sai không tới BE → khi báo kết quả phải nói rõ "PASS phần FE; BE chỉ được unit test cover", không ngầm hiểu BE đã verify.
+
 ## Bước 3 — Thiết kế test case coverage đầy đủ requirement
 
 Với mỗi Unit Process / thay đổi (tương tự cách chia ở skill `awxadmin-function-point`), viết ít nhất:
@@ -203,3 +215,11 @@ Việc sửa/thêm test case trực tiếp vào 1 file Excel test scenario **có
    - Nội dung theo đúng khuôn: **Expected** (mong đợi) → **Actual** (thực tế quan sát được, kèm API/HTTP status/mã lỗi thật) → **Root cause** (nếu đã trace được code) → Remark ghi môi trường + ngày verify + trạng thái dữ liệu đã dọn hay chưa.
    - Văn phong ngắn, đi thẳng vấn đề, không diễn giải vòng vo.
 5. **Trước khi bàn giao:** xoá hết marker `****`, rà lại 1 lượt toàn bộ case, và báo user file đã đóng/chưa (file đang mở trong Excel sẽ ghi đè lỗi — hỏi user close trước khi ghi).
+
+## Sau khi push TC lên Jira (qua skill `awxadmin-testcase-sync`)
+
+- **Trước khi push:** `spec.json` phải khớp file Excel đã duyệt (so mtime; nếu Excel mới hơn → đọc lại Excel), sheet EN đã sinh, tên nút/label đã đối chiếu UI thật.
+- **Cột Nguồn Requirement (kết quả `[PASS]`/`[FAIL]`, trích requirement) không được push lên Jira** → kết quả test chỉ nằm trong file Excel. Nhắc user nếu cần ghi kết quả lên Jira thì phải execute test cycle/đổi status thủ công.
+- **Test issue mới tạo ở status mặc định (To Do)** — không tự chuyển status; nhắc user tự chuyển (story mẫu của user để Done sau khi test PASS).
+- **Đọc lại từ phía story** (`issuelinks` của story) để xác nhận đủ issue con, đúng chiều link `contains`, mỗi issue đúng 1 teststep với nội dung EN mới nhất.
+- **Tài liệu khác đã sửa trong lúc test** (vd tên nút thật khác với analysis doc) → sửa luôn analysis doc VI/EN cho khớp trước khi push analysis lên Confluence.

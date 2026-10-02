@@ -1,11 +1,16 @@
-version: '3.8'
 name: practice-java
+
+# Chỉ bật service cần dùng: docker compose --profile <profile> up -d
+# Profile hạ tầng : mysql | postgres | redis | zookeeper | kafka | monitoring
+# Profile kịch bản: idempotency | voucher-race   (trùng tên Spring profile)
+# Bật tất cả      : docker compose --profile all up -d
 
 services:
   # ==================== DATABASES ====================
   mysql:
     image: mysql:8.4.9
     container_name: mysql-practice-jv
+    profiles: [mysql, idempotency, all]
     restart: unless-stopped
     ports:
       - "13306:3306"
@@ -14,7 +19,8 @@ services:
       - ./deployment/init-sql/mysql:/docker-entrypoint-initdb.d/
     environment:
       MYSQL_ROOT_PASSWORD: admin
-    command: --max_connections=100
+      TZ: UTC
+    command: --max_connections=100 --default-time-zone=+00:00
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-padmin"]
       interval: 10s
@@ -27,10 +33,13 @@ services:
   redis:
     image: redis:8.8.0
     container_name: redis-practice-jv
+    profiles: [redis, voucher-race, all]
     restart: unless-stopped
     ports:
       - "16379:6379"
     command: redis-server --requirepass admin
+    environment:
+      TZ: UTC
     volumes:
       - redis_volume_pj:/data
     healthcheck:
@@ -45,6 +54,7 @@ services:
   postgresql:
     image: postgres:17.10
     container_name: postgresql-practice-jv
+    profiles: [postgres, voucher-race, all]
     restart: unless-stopped
     ports:
       - "15432:5432"
@@ -54,7 +64,8 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: admin
-    command: postgres -c max_connections=100
+      TZ: UTC
+    command: postgres -c max_connections=100 -c timezone=UTC -c log_timezone=UTC
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 10s
@@ -67,6 +78,7 @@ services:
   zookeeper:
     image: zookeeper:3.9.4
     container_name: zookeeper-practice-jv
+    profiles: [zookeeper, all]
     restart: unless-stopped
     ports:
       - "12181:2181"
@@ -82,10 +94,55 @@ services:
     networks:
       - monitoring
 
+  # ==================== MESSAGING ====================
+  kafka:
+    image: apache/kafka:4.1.0
+    container_name: kafka
+    profiles: [kafka, practice-kafka, all]
+    ports:
+      - "9092:9092"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://:29092,PLAINTEXT_HOST://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 15s
+    networks:
+      - monitoring
+
+  kafka-ui:
+    image: kafbat/kafka-ui:latest
+    container_name: kafka-ui
+    profiles: [kafka, practice-kafka, all]
+    ports:
+      - "8088:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - monitoring
+
   # ==================== EXPORTERS ====================
+  # depends_on required: false -> bật monitoring mà không bật DB tương ứng thì exporter vẫn lên, không kéo DB theo
   mysql_exporter:
     image: prom/mysqld-exporter:v0.19.0
     container_name: mysql-exporter-practice-jv
+    profiles: [monitoring, all]
     restart: unless-stopped
     ports:
       - "19104:9104"
@@ -104,6 +161,7 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+        required: false
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:9104/metrics > /dev/null"]
       interval: 15s
@@ -116,6 +174,7 @@ services:
   redis_exporter:
     image: oliver006/redis_exporter:v1.84.0
     container_name: redis-exporter-practice-jv
+    profiles: [monitoring, all]
     restart: unless-stopped
     environment:
       REDIS_ADDR: redis://redis:6379
@@ -125,6 +184,7 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+        required: false
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:9121/metrics > /dev/null"]
       interval: 15s
@@ -137,6 +197,7 @@ services:
   node_exporter:
     image: prom/node-exporter:v1.11.1
     container_name: node-exporter-practice-jv
+    profiles: [monitoring, all]
     restart: unless-stopped
     ports:
       - "19100:9100"
@@ -161,6 +222,7 @@ services:
   postgres_exporter:
     image: prometheuscommunity/postgres-exporter:v0.19.1
     container_name: postgres-exporter-practice-jv
+    profiles: [monitoring, all]
     restart: unless-stopped
     ports:
       - "19187:9187"
@@ -169,6 +231,7 @@ services:
     depends_on:
       postgresql:
         condition: service_healthy
+        required: false
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:9187/metrics > /dev/null"]
       interval: 15s
@@ -181,6 +244,7 @@ services:
   zookeeper_exporter:
     image: dabealu/zookeeper-exporter:v0.1.13
     container_name: zookeeper-exporter-practice-jv
+    profiles: [monitoring, all]
     restart: unless-stopped
     ports:
       - "19141:9141"
@@ -189,6 +253,7 @@ services:
     depends_on:
       zookeeper:
         condition: service_healthy
+        required: false
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:9141/metrics > /dev/null"]
       interval: 15s
@@ -202,6 +267,7 @@ services:
   prometheus:
     image: prom/prometheus:v3.12.0
     container_name: prometheus-practice-jv
+    profiles: [monitoring, all]
     restart: unless-stopped
     ports:
       - "19090:9090"
@@ -228,6 +294,7 @@ services:
   grafana:
     image: grafana/grafana:12.4.4
     container_name: grafana-practice-jv
+    profiles: [monitoring, all]
     restart: unless-stopped
     ports:
       - "13000:3000"
@@ -260,3 +327,4 @@ volumes:
   mysql_volume_pj:
   postgresql_volume_pj:
   redis_volume_pj:
+  kafka-data:

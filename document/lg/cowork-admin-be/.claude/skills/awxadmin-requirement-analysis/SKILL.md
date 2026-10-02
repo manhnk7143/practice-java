@@ -1,19 +1,42 @@
 ---
 name: awxadmin-requirement-analysis
-description: Sinh Requirement Analysis Doc (bản VI trước, review xong mới sinh bản EN) kèm 1 file mô tả nhanh tiếng Việt cho dev (short-description-vi), từ 1 file requirement .html — luôn trích xuất và đọc toàn bộ ảnh/diagram (kể cả drawio Screen Sketch) trong file trước khi phân tích — dựa vào context/repo_map.md và source code backend liên quan. Dùng khi user yêu cầu phân tích requirement / phân tích impact của backend / hỏi requirement này ảnh hưởng gì tới flow cũ.
+description: Sinh Requirement Analysis Doc (bản VI trước, review xong mới sinh bản EN) kèm 1 file mô tả nhanh tiếng Việt cho dev (short-description-vi), từ 1 file requirement .html HOẶC 1 link/key ticket Jira HOẶC 1 link trang Confluence — luôn trích xuất và đọc toàn bộ ảnh/diagram (kể cả drawio Screen Sketch, attachment Jira) trước khi phân tích — dựa vào context/repo_map.md và source code backend liên quan. Dùng khi user yêu cầu phân tích requirement / phân tích impact của backend / hỏi requirement này ảnh hưởng gì tới flow cũ.
 ---
 
 # Requirement Analysis Doc Generator
 
 ## Input
-- User gửi 1 file requirement dạng `.html`.
+Nhận 1 trong 3 dạng (tự nhận diện, không hỏi lại user chọn dạng nào):
+
+**Dạng A — file `.html`** (Confluence "export as HTML")
 - `ticket_id` = phần prefix của tên file, lấy trước dấu `_` đầu tiên.
   Ví dụ: `R26042_권한관리 개선(9월) - Permission Management Improvement (September).html` → `ticket_id = R26042`.
+- Xử lý ảnh theo mục "Trích xuất ảnh — dạng A" bên dưới.
+
+**Dạng B — link hoặc key ticket Jira** (vd `https://wire.lgcns.com/jira/browse/SVBPP049-2954` hoặc `SVBPP049-2954`)
+- Chạy `node "<skill-root>/scripts/fetch-jira.mjs" --ticket "<link-hoặc-key>" --out "<thư-mục-scratchpad-tạm>"` → sinh `ticket.md` (summary, description, comment, linked issue, remote link) và tải attachment ảnh/PDF. Token lấy từ `.testcase-automation\jira.local.json` (cùng file skill `awxadmin-testcase-sync` dùng); nếu chưa có thì báo user tạo theo format trong skill đó. **Không in token ra output.**
+- Đọc `ticket.md` + toàn bộ attachment bằng Read tool trước khi phân tích.
+- Nếu description/remote link trỏ tới trang requirement Confluence → xử lý tiếp như dạng C bên dưới. Nếu ticket Jira đã tự chứa đủ requirement thì dùng luôn.
+
+**Dạng C — link trang Confluence** (vd `https://wire.lgcns.com/confluence/spaces/BDP/pages/1640892440/R26038_...`)
+- Chạy `node "<skill-root>/scripts/fetch-confluence.mjs" --page "<link-hoặc-pageId>" --out "<thư-mục-scratchpad-tạm>"` → sinh `page.txt` (text), `page.html` và tải attachment ảnh/PDF (diagram drawio có sẵn PNG preview kèm chú thích). Token lấy từ `.testcase-automation\confluence.local.json` (key `personalAccessToken`). **Không in token ra output.**
+- Đọc `page.txt` + toàn bộ attachment bằng Read tool trước khi phân tích. Không cần trích xuất ảnh kiểu dạng A.
+- `ticket_id` = mã `R\d+` ở đầu title trang (vd `R26038_공지사항 개선` → `R26038`).
+- Lỗi HTTP 401/403 hoặc không lấy được → báo user, xin file `.html` export (dạng A), không đoán nội dung.
+- `ticket_id`: ưu tiên mã `R\d+` xuất hiện trong summary/description/remote link; không có thì dùng Jira key làm `ticket_id` và nói rõ cho user. Ghi cả Jira key + link vào mục "7. References".
+
+**Không rõ input là gì** (vd chỉ gửi text/ảnh rời): hỏi user gửi link Jira, link Confluence hoặc file `.html`.
 
 ## Xác định sprint
-Hỏi lại user requirement này thuộc sprint nào. Gợi ý mặc định = số lớn nhất trong các folder `sprint-[No]` hiện có tại `C:\Users\R40369\Desktop\work\cowork-admin-be\`.
+**Quy ước đường dẫn:** mọi đường dẫn trong skill là **tương đối so với thư mục gốc `cowork-admin-be`** (thư mục cha chứa `.claude`, đang là working directory), không dùng đường dẫn tuyệt đối để copy skill sang máy khác vẫn chạy.
+
+Hỏi lại user requirement này thuộc sprint nào. Gợi ý mặc định = số lớn nhất trong các folder `sprint-[No]` hiện có ngay dưới thư mục gốc.
 
 ## Bắt buộc — trích xuất & đọc toàn bộ ảnh trong requirement trước khi phân tích
+
+(Dạng B — Jira: ảnh đã được `fetch-jira.mjs` tải về, chỉ cần Read hết. Nếu sau đó có thêm file `.html` Confluence thì áp dụng tiếp phần dưới.)
+
+### Trích xuất ảnh — dạng A
 
 File requirement `.html` (Confluence "export as HTML") thường chứa hình quan trọng (Screen Sketch, flow diagram...) nhúng theo **2 kiểu khác nhau**, và text-extraction thông thường (strip tag lấy chữ) **bỏ sót cả 2 kiểu này**:
 1. `<img src="data:image/...;base64,...">` — ảnh nhúng thường.
@@ -29,16 +52,16 @@ Script tự tìm cả 2 kiểu nhúng, tự bỏ qua icon/logo nhỏ (< 2000 ký
 
 ## Quy tắc đọc source code
 - Đọc file `AgenticWorks - AdminBE\context\repo_map.md` để nắm tổng quan hệ thống (module, package, API endpoints).
-- **Nếu repo_map.md chưa có thông tin mới nhất** (module/API/entity liên quan đến requirement không có trong repo_map hoặc đã outdated): tìm kiếm trực tiếp trong source code (`C:\Users\R40369\Desktop\work\admin-be`, xem `AgenticWorks - AdminBE\SOURCE_PATH.txt` để xác nhận root path hiện tại) rồi **append phần thông tin mới vào chính file repo_map.md** để lần sau dùng lại được, không tạo file map riêng.
+- **Nếu repo_map.md chưa có thông tin mới nhất** (module/API/entity liên quan đến requirement không có trong repo_map hoặc đã outdated): tìm kiếm trực tiếp trong source code (root path đọc từ `AgenticWorks - AdminBE\SOURCE_PATH.txt`) rồi **append phần thông tin mới vào chính file repo_map.md** để lần sau dùng lại được, không tạo file map riêng.
 - Dựa vào nội dung requirement, xác định các API/DB liên quan từ repo_map.
 - Đọc sâu vào đúng file controller/service/entity/repository liên quan để fill thông tin chính xác.
 - Không đọc lại toàn bộ repo nếu repo_map.md đã có đủ thông tin cần thiết.
 
 ## Output
 3 file:
-- `C:\Users\R40369\Desktop\work\cowork-admin-be\sprint-[No]\[ticket_id]\[ticket_id]_analysis_vi.md`
-- `C:\Users\R40369\Desktop\work\cowork-admin-be\sprint-[No]\[ticket_id]\[ticket_id]_analysis_en.md`
-- `C:\Users\R40369\Desktop\work\cowork-admin-be\sprint-[No]\[ticket_id]\[ticket_id]-short-description-vi.md`
+- `sprint-[No]\[ticket_id]\[ticket_id]_analysis_vi.md`
+- `sprint-[No]\[ticket_id]\[ticket_id]_analysis_en.md`
+- `sprint-[No]\[ticket_id]\[ticket_id]-short-description-vi.md`
 
 Sinh cùng lúc `_analysis_vi.md` và `-short-description-vi.md` trước, chờ user review/confirm rồi mới sinh `_analysis_en.md`. File `short-description-vi` chỉ có 1 bản tiếng Việt, không cần dịch EN.
 

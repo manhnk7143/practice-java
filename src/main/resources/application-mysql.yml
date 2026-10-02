@@ -1,0 +1,5 @@
+lab:
+  mysql:
+    url: jdbc:mysql://localhost:13306/test
+    username: root
+    password: admin
