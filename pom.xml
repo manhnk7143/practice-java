@@ -129,6 +129,12 @@
             <version>4.4.0</version>
         </dependency>
 
+        <!-- Kafka -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-kafka</artifactId>
+        </dependency>
+
         <!-- Apache HttpClient 5 cho RestTemplate -->
         <dependency>
             <groupId>org.apache.httpcomponents.client5</groupId>

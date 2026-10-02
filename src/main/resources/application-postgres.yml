@@ -1,0 +1,5 @@
+lab:
+  postgres:
+    url: jdbc:postgresql://localhost:15432/test
+    username: postgres
+    password: admin

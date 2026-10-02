@@ -1,0 +1,3 @@
+lab:
+  kafka:
+    bootstrap-servers: localhost:9092   # PLAINTEXT_HOST trong docker-compose; app chạy trong container thì đổi thành kafka:29092
